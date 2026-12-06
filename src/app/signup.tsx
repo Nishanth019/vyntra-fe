@@ -5,6 +5,7 @@ import { AuthLayout } from '@/components/auth-layout';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { TextField } from '@/components/ui/text-field';
+import { trackSignUp } from '@/lib/analytics';
 import { api, ApiError, type SignupInput } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
@@ -53,7 +54,9 @@ export default function SignupScreen() {
 
     setSubmitting(true);
     try {
-      await signIn(await api.signup(input));
+      const session = await api.signup(input);
+      trackSignUp();
+      await signIn(session);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       setErrors(error.fieldErrors);

@@ -5,6 +5,7 @@
  */
 import * as WebBrowser from 'expo-web-browser';
 
+import { trackPurchase } from '@/lib/analytics';
 import { api, type SubscriptionInfo, type SubscriptionPlan } from '@/lib/api';
 
 import type { Checkout } from './billing-types';
@@ -35,7 +36,9 @@ export function useCheckout(info: SubscriptionInfo | null, _adminId?: number): C
     const checkout = await api.startRazorpayCheckout(plan.code);
     if (!checkout.payment_url) throw new Error("Couldn't open the payment page. Please try again.");
     await WebBrowser.openBrowserAsync(checkout.payment_url);
-    return waitForActivation(checkout.subscription_id);
+    const activated = await waitForActivation(checkout.subscription_id);
+    if (activated) trackPurchase(plan);
+    return activated;
   }
 
   return {
