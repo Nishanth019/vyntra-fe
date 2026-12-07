@@ -1,4 +1,6 @@
-import { addDays, daysBetween, daysUntil, formatDateInput, isValidISODate, parseISODate, toISODate } from '@/lib/dates';
+import {
+  addDays, daysBetween, daysUntil, formatDateInput, indiaToday, isValidISODate, parseISODate, toISODate,
+} from '@/lib/dates';
 
 describe('toISODate / parseISODate', () => {
   test.each(['2024-02-29', '2025-12-31', '2026-01-01', '2026-03-08', '2026-11-01'])('%s round-trips', (iso) => {
@@ -53,4 +55,11 @@ test('formatDateInput turns typed digits into YYYY-MM-DD', () => {
   expect(formatDateInput('20240229')).toBe('2024-02-29');
   expect(formatDateInput('2024/02')).toBe('2024-02');
   expect(formatDateInput('202602281234')).toBe('2026-02-28');
+});
+
+test('indiaToday is the date in India (UTC+5:30) whatever the phone time zone', () => {
+  expect(indiaToday(new Date('2026-12-06T18:29:59Z'))).toBe('2026-12-06');
+  expect(indiaToday(new Date('2026-12-06T18:30:00Z'))).toBe('2026-12-07');
+  expect(indiaToday(new Date('2025-12-31T18:30:00Z'))).toBe('2026-01-01');
+  expect(indiaToday(new Date('2024-02-28T20:00:00Z'))).toBe('2024-02-29');
 });

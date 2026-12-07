@@ -13,7 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { PgRoom, PgSettings, PgStayInput } from '@/lib/api';
-import { formatDate, isValidISODate, parseISODate, toISODate } from '@/lib/dates';
+import { formatDate, indiaToday, isValidISODate, parseISODate, toISODate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
 import { BILLING_CYCLES, ordinal } from '@/lib/pg';
 
@@ -133,11 +133,11 @@ export function firstBill(values: StayValues) {
 
 type Cycle = { start: string; end: string; rent: number };
 
-/** Every bill from joining up to today, like the server makes them (first_bill, then ensure_bills). */
-export function billCycles(values: StayValues, today = new Date()): Cycle[] {
+/** Every bill from joining up to today in India, like the server makes them (first_bill, then ensure_bills). */
+export function billCycles(values: StayValues, now = new Date()): Cycle[] {
   const bill = firstBill(values);
   if (!bill) return [];
-  const todayISO = toISODate(today);
+  const todayISO = indiaToday(now);
   const cycleRent = Number(values.rent) * values.cycle;
   const cycles: Cycle[] = [{ start: values.start_date, end: bill.end, rent: bill.rent }];
   while (cycles.length < 240) {

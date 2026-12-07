@@ -16,6 +16,11 @@ export function isValidISODate(value: string) {
   return toISODate(parseISODate(value)) === value;
 }
 
+/** Today's `YYYY-MM-DD` in India (UTC+5:30 all year), the server's date, whatever the phone's time zone. */
+export function indiaToday(now = new Date()) {
+  return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
 export function addDays(date: Date, days: number) {
   const result = new Date(date);
   result.setDate(result.getDate() + days);

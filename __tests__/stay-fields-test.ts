@@ -111,6 +111,15 @@ describe('billCycles', () => {
     ]);
   });
 
+  test('uses the Indian date, like the server, on a phone in another time zone', () => {
+    // 00:15 on 7 Dec in India is still 6 Dec in New York: the server has already made the 7 Dec bill.
+    const justAfterMidnightInIndia = new Date('2026-12-07T00:15:00+05:30');
+    const values = stay({ start_date: '2026-11-07' });
+    expect(billCycles(values, justAfterMidnightInIndia).map((c) => c.start)).toEqual(['2026-11-07', '2026-12-07']);
+    // 23:45 on 6 Dec in India is already 7 Dec in Auckland, but the 7 Dec bill doesn't exist yet.
+    expect(billCycles(values, new Date('2026-12-06T23:45:00+05:30')).map((c) => c.start)).toEqual(['2026-11-07']);
+  });
+
   test('quarterly', () => {
     const cycles = billCycles(stay({ start_date: '2026-08-01', cycle: 3 }), on('2026-12-07'));
     expect(cycles).toEqual([
