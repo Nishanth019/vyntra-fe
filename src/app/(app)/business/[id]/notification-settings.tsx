@@ -4,6 +4,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
+import { WhatsAppSummaryCard } from '@/components/whatsapp-summary-card';
 import { LoadingState } from '@/components/ui/states';
 import { Spacing } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
@@ -66,6 +67,7 @@ export default function NotificationSettingsScreen() {
           </View>
         ))}
       </Card>
+      <WhatsAppSummaryCard key={account.id} businessId={account.id} />
       <TestPush />
     </Screen>
   );

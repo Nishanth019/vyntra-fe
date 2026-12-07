@@ -680,6 +680,23 @@ export type NotificationSettings = {
   evening_summary: boolean;
 };
 
+/** The owner's daily summary on their own WhatsApp, for one business. */
+export type OwnerWhatsApp = {
+  /** WhatsApp is set up on the server; the app shows the card only when true. */
+  available: boolean;
+  /** Only the business owner can change it. */
+  can_edit: boolean;
+  /** "91XXXXXXXXXX", or null when the owner has no mobile on file. */
+  phone: string | null;
+  morning: boolean;
+  evening: boolean;
+  status: 'OFF' | 'WAITING' | 'ON' | 'STOPPED' | (string & {});
+  confirmed_at: string | null;
+  stopped_at: string | null;
+};
+
+export type OwnerWhatsAppInput = { phone?: string; morning?: boolean; evening?: boolean };
+
 export type SubscriptionPlan = {
   code: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | (string & {});
   name: string;
@@ -948,6 +965,10 @@ export const api = {
       method: 'PUT',
       body: input,
     }),
+  getOwnerWhatsApp: (business_account_id: number) =>
+    request<OwnerWhatsApp>(withQuery('/owner-whatsapp/', { business_account_id })),
+  updateOwnerWhatsApp: (business_account_id: number, input: OwnerWhatsAppInput) =>
+    request<OwnerWhatsApp>(withQuery('/owner-whatsapp/', { business_account_id }), { method: 'PUT', body: input }),
   registerDevice: (push_token: string, platform: string) =>
     request<null>('/devices/', { method: 'POST', body: { push_token, platform } }),
   sendTestPush: () => request<{ devices: number }>('/devices/test/', { method: 'POST' }),
