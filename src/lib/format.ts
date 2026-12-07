@@ -8,6 +8,11 @@ export function formatMoney(amount: string | number) {
   return `${value < 0 ? '−' : ''}₹${text}`;
 }
 
+/** An amount for a money input: rounded to paise, without float noise (3703.6499999999996 → "3703.65"). */
+export function moneyInput(amount: number) {
+  return String(Math.round(amount * 100) / 100);
+}
+
 /** e.g. "1 Month", "3 Months", "15 Days". */
 export function formatDuration(value: number, type: DurationType) {
   const unit = type.name.replace(/s$/i, '');

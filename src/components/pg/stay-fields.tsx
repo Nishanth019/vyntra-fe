@@ -14,7 +14,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { PgRoom, PgSettings, PgStayInput } from '@/lib/api';
 import { formatDate, indiaToday, isValidISODate, parseISODate, toISODate } from '@/lib/dates';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, moneyInput } from '@/lib/format';
 import { BILLING_CYCLES, ordinal } from '@/lib/pg';
 
 export type StayValues = {
@@ -43,7 +43,7 @@ export function initialStay(settings: PgSettings | null, rooms: PgRoom[], bedId?
   return {
     bed: bed && !bed.bed.occupant ? bed : null,
     rent: bed ? String(Number(bed.room.rent_per_bed)) : '',
-    start_date: toISODate(new Date()),
+    start_date: indiaToday(),
     due_day: '',
     cycle: 1,
     prorate: settings?.prorate_first_bill ?? true,
@@ -107,7 +107,7 @@ function addMonths(date: Date, months: number, onDay: number) {
 
 /** The first bill, worked out the same way as the server (see vyntra/pg.py first_period). */
 export function firstBill(values: StayValues) {
-  if (!isValidISODate(values.start_date) || !values.rent) return null;
+  if (!isValidISODate(values.start_date) || !values.rent.trim() || !(Number(values.rent) >= 0)) return null;
   const start = parseISODate(values.start_date);
   const dueDay = Number(values.due_day) || Math.min(start.getDate(), 28);
   const cycleRent = Number(values.rent) * values.cycle;
@@ -369,12 +369,12 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
           error={errors.paid_now}
         />
         {bill && !values.paid_now && cycles.length < 2 ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => set({ paid_now: String(bill.total) })}>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => set({ paid_now: moneyInput(bill.total) })}>
             <Text style={[styles.link, { color: theme.primary }]}>Paid in full ({formatMoney(bill.total)})</Text>
           </Pressable>
         ) : null}
         {dueNow ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => set({ paid_now: String(dueNow) })}>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => set({ paid_now: moneyInput(dueNow) })}>
             <Text style={[styles.link, { color: theme.primary }]}>{`Paid what's due now (${formatMoney(dueNow)})`}</Text>
           </Pressable>
         ) : null}
