@@ -11,6 +11,7 @@ import { Gradient } from '@/components/ui/gradient';
 import { Icon } from '@/components/ui/icon';
 import { MaxFormWidth, Radius, shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 import { POLICY_LINKS } from '@/lib/links';
 
 type AuthLayoutProps = PropsWithChildren<{
@@ -22,6 +23,7 @@ type AuthLayoutProps = PropsWithChildren<{
 
 export function AuthLayout({ title, subtitle, footer, children }: AuthLayoutProps) {
   const theme = useTheme();
+  const t = useT();
   const scrollRef = useRef<React.ComponentRef<typeof KeyboardAwareScrollView>>(null);
   const contentRef = useRef<View>(null);
   const errorScroll = useErrorScrollProvider(scrollRef, contentRef);
@@ -66,7 +68,7 @@ export function AuthLayout({ title, subtitle, footer, children }: AuthLayoutProp
           <View style={styles.policies}>
             {POLICY_LINKS.map((policy) => (
               <Pressable key={policy.url} accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(policy.url)}>
-                <Text style={[styles.policyLink, { color: theme.textSecondary }]}>{policy.label}</Text>
+                <Text style={[styles.policyLink, { color: theme.textSecondary }]}>{t(policy.label)}</Text>
               </Pressable>
             ))}
           </View>

@@ -7,6 +7,7 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { TextField } from '@/components/ui/text-field';
 import { trackSignUp } from '@/lib/analytics';
 import { api, ApiError, type SignupInput } from '@/lib/api';
+import { getLanguage, useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 
@@ -14,17 +15,18 @@ type Fields = keyof SignupInput;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function validate(values: SignupInput) {
+function validate(values: SignupInput, t: (key: string) => string) {
   const errors: Partial<Record<Fields, string>> = {};
-  if (!values.full_name) errors.full_name = 'Enter your full name.';
-  if (!isValidMobile(values.mobile_no)) errors.mobile_no = MOBILE_ERROR;
-  if (!EMAIL_PATTERN.test(values.email)) errors.email = 'Enter a valid email address.';
-  if (values.password.length < 8) errors.password = 'Use at least 8 characters.';
+  if (!values.full_name) errors.full_name = t('auth.full_name_required');
+  if (!isValidMobile(values.mobile_no)) errors.mobile_no = t(MOBILE_ERROR);
+  if (!EMAIL_PATTERN.test(values.email)) errors.email = t('auth.email_invalid');
+  if (values.password.length < 8) errors.password = t('auth.password_short');
   return errors;
 }
 
 export default function SignupScreen() {
   const { signIn } = useSession();
+  const t = useT();
   const mobileRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -46,7 +48,7 @@ export default function SignupScreen() {
       email: values.email.trim().toLowerCase(),
       password: values.password,
     };
-    const nextErrors = validate(input);
+    const nextErrors = validate(input, t);
 
     setErrors(nextErrors);
     setFormError('');
@@ -54,7 +56,7 @@ export default function SignupScreen() {
 
     setSubmitting(true);
     try {
-      const session = await api.signup(input);
+      const session = await api.signup({ ...input, language: getLanguage() });
       trackSignUp();
       await signIn(session);
     } catch (error) {
@@ -67,15 +69,15 @@ export default function SignupScreen() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Set up Manaze and start managing your members in minutes."
-      footer={{ prompt: 'Already have an account?', linkLabel: 'Log in', href: '/login' }}>
+      title={t('auth.signup_title')}
+      subtitle={t('auth.signup_subtitle')}
+      footer={{ prompt: t('auth.have_account'), linkLabel: t('auth.login_button'), href: '/login' }}>
       {formError ? <ErrorBanner message={formError} /> : null}
 
       <TextField
-        label="Full name"
+        label={t('auth.full_name')}
         icon="person"
-        placeholder="Your name"
+        placeholder={t('auth.full_name_placeholder')}
         value={values.full_name}
         onChangeText={(text) => update('full_name', text)}
         error={errors.full_name}
@@ -88,7 +90,7 @@ export default function SignupScreen() {
       />
       <TextField
         ref={mobileRef}
-        label="Mobile number"
+        label={t('common.mobile')}
         icon="phone"
         placeholder="9876543210"
         value={values.mobile_no}
@@ -104,7 +106,7 @@ export default function SignupScreen() {
       />
       <TextField
         ref={emailRef}
-        label="Email"
+        label={t('common.email')}
         icon="mail"
         placeholder="you@example.com"
         value={values.email}
@@ -120,9 +122,9 @@ export default function SignupScreen() {
       />
       <TextField
         ref={passwordRef}
-        label="Password"
+        label={t('auth.password')}
         icon="lock"
-        placeholder="At least 8 characters"
+        placeholder={t('auth.password_placeholder')}
         password
         value={values.password}
         onChangeText={(text) => update('password', text)}
@@ -134,7 +136,7 @@ export default function SignupScreen() {
         onSubmitEditing={submit}
       />
 
-      <Button title="Create account" trailingIcon="arrowRight" loading={submitting} onPress={submit} />
+      <Button title={t('auth.signup_button')} trailingIcon="arrowRight" loading={submitting} onPress={submit} />
     </AuthLayout>
   );
 }

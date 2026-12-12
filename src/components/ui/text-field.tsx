@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 import { useErrorAnchor } from '@/components/ui/error-scroll';
 
 type TextFieldProps = TextInputProps & {
@@ -36,6 +37,7 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const theme = useTheme();
+  const t = useT();
   const anchor = useErrorAnchor(error);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -91,11 +93,11 @@ export function TextField({
         {password && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            accessibilityLabel={hidden ? t('common.show_password') : t('common.hide_password')}
             hitSlop={8}
             onPress={() => setHidden((value) => !value)}
             style={styles.toggle}>
-            <Text style={[styles.toggleText, { color: theme.primary }]}>{hidden ? 'Show' : 'Hide'}</Text>
+            <Text style={[styles.toggleText, { color: theme.primary }]}>{hidden ? t('common.show') : t('common.hide')}</Text>
           </Pressable>
         )}
       </View>

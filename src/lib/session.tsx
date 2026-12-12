@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
 
 import { api, ApiError, setAuthToken, setUnauthorizedHandler, type Admin, type AuthResponse } from '@/lib/api';
+import { adoptAccountLanguage, getLanguage, loadLanguage, setLanguage, type Language } from '@/lib/i18n';
 import { getRegisteredPushToken } from '@/lib/push';
 import { storage } from '@/lib/storage';
 import { loadThemePreference } from '@/lib/theme-preference';
@@ -15,6 +16,8 @@ type SessionContextValue = {
   signOut: () => void;
   /** Saves an updated profile, e.g. after editing it. */
   updateAdmin: (admin: Admin) => void;
+  /** Switches the app's language and, when logged in, saves it on the account. */
+  chooseLanguage: (language: Language) => void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -45,6 +48,17 @@ export function SessionProvider({ children }: PropsWithChildren) {
     await storage.set(ADMIN_KEY, JSON.stringify(admin));
     setAuthToken(access_token);
     setAdmin(admin);
+    // This phone's choice wins over the account's; a failure is fine, the next login sends it again.
+    saveLanguage(getLanguage());
+  }
+
+  function saveLanguage(language: Language) {
+    api.setLanguage(language).catch(() => {});
+  }
+
+  function chooseLanguage(language: Language) {
+    setLanguage(language);
+    if (admin) saveLanguage(language);
   }
 
   function updateAdmin(updated: Admin) {
@@ -55,24 +69,30 @@ export function SessionProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     setUnauthorizedHandler(signOut);
 
-    // Restore the saved session (and theme, so the first screen renders in the right colors)
+    // Restore the saved session (and theme and language, so the first screen renders in the right colors and words)
     // so the app opens straight in, then refresh the profile in the background.
     (async () => {
       const [token, savedAdmin] = await Promise.all([
         storage.get(TOKEN_KEY),
         storage.get(ADMIN_KEY),
         loadThemePreference(),
+        loadLanguage(),
       ]);
       if (!token || !savedAdmin) {
         setIsLoading(false);
         return;
       }
+      const restored: Admin = JSON.parse(savedAdmin);
       setAuthToken(token);
-      setAdmin(JSON.parse(savedAdmin));
+      setAdmin(restored);
+      // Logged in before this phone chose a language (e.g. after the update): use the account's, if it has one.
+      adoptAccountLanguage(restored.language);
       setIsLoading(false);
 
       try {
-        updateAdmin(await api.me());
+        const fresh = await api.me();
+        updateAdmin(fresh);
+        adoptAccountLanguage(fresh.language);
       } catch (error) {
         // A 401 already signed us out; offline keeps the saved profile.
         if (!(error instanceof ApiError)) throw error;
@@ -82,5 +102,5 @@ export function SessionProvider({ children }: PropsWithChildren) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  return <SessionContext value={{ admin, isLoading, signIn, signOut, updateAdmin }}>{children}</SessionContext>;
+  return <SessionContext value={{ admin, isLoading, signIn, signOut, updateAdmin, chooseLanguage }}>{children}</SessionContext>;
 }

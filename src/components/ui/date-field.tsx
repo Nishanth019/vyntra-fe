@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, parseISODate, toISODate } from '@/lib/dates';
+import { useT } from '@/lib/i18n';
 import { useErrorAnchor } from '@/components/ui/error-scroll';
 
 export type DateFieldProps = {
@@ -40,13 +41,14 @@ export function DateField({
   required = false,
   error,
   note,
-  placeholder = 'Select date',
+  placeholder,
   minimumDate,
   maximumDate,
   clearable = false,
   compact = false,
 }: DateFieldProps) {
   const theme = useTheme();
+  const t = useT();
   const anchor = useErrorAnchor(error);
   const [iosOpen, setIosOpen] = useState(false);
   const [iosDate, setIosDate] = useState(new Date());
@@ -78,13 +80,13 @@ export function DateField({
         </Text>
         {clearable && value ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onChange('')}>
-            <Text style={[styles.clear, { color: theme.primary }]}>Clear</Text>
+            <Text style={[styles.clear, { color: theme.primary }]}>{t('common.clear')}</Text>
           </Pressable>
         ) : null}
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ? formatDate(value) : 'not set'}`}
+        accessibilityLabel={`${label}: ${value ? formatDate(value) : t('common.not_set')}`}
         onPress={open}
         style={[
           styles.field,
@@ -97,7 +99,7 @@ export function DateField({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}>
-          {value ? (compact ? shortDate(value) : formatDate(value)) : placeholder}
+          {value ? (compact ? shortDate(value) : formatDate(value)) : (placeholder ?? t('common.select_date'))}
         </Text>
         {compact ? null : <Icon name="chevronDown" size={18} color={theme.textSecondary} />}
       </Pressable>
@@ -117,7 +119,7 @@ export function DateField({
               onChange={(_, date) => date && setIosDate(date)}
             />
             <Button
-              title="Done"
+              title={t('common.done')}
               onPress={() => {
                 onChange(toISODate(iosDate));
                 setIosOpen(false);

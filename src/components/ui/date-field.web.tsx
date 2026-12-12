@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { toISODate } from '@/lib/dates';
+import { useT } from '@/lib/i18n';
 
 import type { DateFieldProps } from './date-field';
 import { useErrorAnchor } from '@/components/ui/error-scroll';
@@ -22,6 +23,7 @@ export function DateField({
   clearable = false,
 }: DateFieldProps) {
   const theme = useTheme();
+  const t = useT();
   const anchor = useErrorAnchor(error);
   const input = useRef<HTMLInputElement | null>(null);
 
@@ -46,13 +48,13 @@ export function DateField({
         </Text>
         {clearable && value ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onChange('')}>
-            <Text style={[styles.clear, { color: theme.primary }]}>Clear</Text>
+            <Text style={[styles.clear, { color: theme.primary }]}>{t('common.clear')}</Text>
           </Pressable>
         ) : null}
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: choose a date`}
+        accessibilityLabel={`${label}: ${t('common.select_date')}`}
         onPress={openCalendar}
         style={[
           styles.field,

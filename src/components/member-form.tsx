@@ -20,6 +20,7 @@ import { useBusiness } from '@/lib/business';
 import { isValidISODate, toISODate } from '@/lib/dates';
 import { formatMoney, memberName } from '@/lib/format';
 import { paymentAmountError } from '@/lib/payments';
+import { t } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR, normalizeMobile } from '@/lib/mobile';
 import { FieldError } from '@/components/ui/field-error';
 
@@ -146,9 +147,9 @@ export function MemberForm({
     if (!code) next.member_code = 'Enter a member ID.';
     else if (codeTaken) next.member_code = 'This member ID is already in use.';
     if (!values.first_name.trim()) next.first_name = 'Enter the first name.';
-    if (values.phone && !isValidMobile(values.phone)) next.phone = MOBILE_ERROR;
+    if (values.phone && !isValidMobile(values.phone)) next.phone = t(MOBILE_ERROR);
     if (values.emergency_contact_phone && !isValidMobile(values.emergency_contact_phone)) {
-      next.emergency_contact_phone = MOBILE_ERROR;
+      next.emergency_contact_phone = t(MOBILE_ERROR);
     }
     if (values.email && !EMAIL_PATTERN.test(values.email.trim())) next.email = 'Enter a valid email address.';
     if (values.date_of_birth && !isValidISODate(values.date_of_birth)) next.date_of_birth = 'Choose a valid date.';

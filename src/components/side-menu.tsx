@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { SubscriptionInfo } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { initials } from '@/lib/format';
+import { LANGUAGES, useLanguage, useT } from '@/lib/i18n';
 import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { isPg } from '@/lib/pg';
@@ -76,6 +77,8 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { admin, signOut } = useSession();
+  const t = useT();
+  const { language } = useLanguage();
   const { account } = useBusiness();
   const { subscription } = useSubscription();
   const [switching, setSwitching] = useState(false);
@@ -348,6 +351,13 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
           }}
         />
         <MenuRow icon="palette" title="Theme" subtitle="Your app mode" onPress={() => go('/appearance')} />
+        <MenuRow
+          icon="globe"
+          title={t('language.screen_title')}
+          subtitle={LANGUAGES.find((item) => item.code === language)?.name ?? ''}
+          active={pathname === '/app-language'}
+          onPress={() => go('/app-language')}
+        />
         <MenuRow icon="logout" title="Logout" subtitle="Sign out safely" tone="danger" onPress={signOut} />
       </Section>
     </ScrollView>

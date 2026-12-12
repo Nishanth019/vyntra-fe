@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, type Staff, type StaffInput } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { t } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 import { isPg } from '@/lib/pg';
 
@@ -55,7 +56,7 @@ export function StaffForm({ staff, onSubmit }: StaffFormProps) {
     const nextErrors: Partial<Record<Field, string>> = {};
     if (!trimmed.employee_code) nextErrors.employee_code = 'Enter an employee ID.';
     if (!trimmed.first_name) nextErrors.first_name = 'Enter the first name.';
-    if (trimmed.phone && !isValidMobile(trimmed.phone)) nextErrors.phone = MOBILE_ERROR;
+    if (trimmed.phone && !isValidMobile(trimmed.phone)) nextErrors.phone = t(MOBILE_ERROR);
     if (trimmed.email && !EMAIL_PATTERN.test(trimmed.email)) nextErrors.email = 'Enter a valid email address.';
     if (trimmed.salary && !(Number(trimmed.salary) >= 0)) nextErrors.salary = 'Enter a valid amount.';
     setErrors(nextErrors);

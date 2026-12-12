@@ -1,0 +1,84 @@
+// Written by `npm run strings:sync` from the API repo. Do not edit: change the JSON there and sync again.
+import en_account from './en/account.json';
+import en_admins from './en/admins.json';
+import en_attendance from './en/attendance.json';
+import en_auth from './en/auth.json';
+import en_common from './en/common.json';
+import en_expenses from './en/expenses.json';
+import en_home from './en/home.json';
+import en_insights from './en/insights.json';
+import en_language from './en/language.json';
+import en_members from './en/members.json';
+import en_menu from './en/menu.json';
+import en_nav from './en/nav.json';
+import en_notifications from './en/notifications.json';
+import en_payments from './en/payments.json';
+import en_pg from './en/pg.json';
+import en_plans from './en/plans.json';
+import en_rooms from './en/rooms.json';
+import en_settings from './en/settings.json';
+import en_staff from './en/staff.json';
+import hi_account from './hi/account.json';
+import hi_admins from './hi/admins.json';
+import hi_attendance from './hi/attendance.json';
+import hi_auth from './hi/auth.json';
+import hi_common from './hi/common.json';
+import hi_expenses from './hi/expenses.json';
+import hi_home from './hi/home.json';
+import hi_insights from './hi/insights.json';
+import hi_language from './hi/language.json';
+import hi_members from './hi/members.json';
+import hi_menu from './hi/menu.json';
+import hi_nav from './hi/nav.json';
+import hi_notifications from './hi/notifications.json';
+import hi_payments from './hi/payments.json';
+import hi_pg from './hi/pg.json';
+import hi_plans from './hi/plans.json';
+import hi_rooms from './hi/rooms.json';
+import hi_settings from './hi/settings.json';
+import hi_staff from './hi/staff.json';
+import kn_account from './kn/account.json';
+import kn_admins from './kn/admins.json';
+import kn_attendance from './kn/attendance.json';
+import kn_auth from './kn/auth.json';
+import kn_common from './kn/common.json';
+import kn_expenses from './kn/expenses.json';
+import kn_home from './kn/home.json';
+import kn_insights from './kn/insights.json';
+import kn_language from './kn/language.json';
+import kn_members from './kn/members.json';
+import kn_menu from './kn/menu.json';
+import kn_nav from './kn/nav.json';
+import kn_notifications from './kn/notifications.json';
+import kn_payments from './kn/payments.json';
+import kn_pg from './kn/pg.json';
+import kn_plans from './kn/plans.json';
+import kn_rooms from './kn/rooms.json';
+import kn_settings from './kn/settings.json';
+import kn_staff from './kn/staff.json';
+import te_account from './te/account.json';
+import te_admins from './te/admins.json';
+import te_attendance from './te/attendance.json';
+import te_auth from './te/auth.json';
+import te_common from './te/common.json';
+import te_expenses from './te/expenses.json';
+import te_home from './te/home.json';
+import te_insights from './te/insights.json';
+import te_language from './te/language.json';
+import te_members from './te/members.json';
+import te_menu from './te/menu.json';
+import te_nav from './te/nav.json';
+import te_notifications from './te/notifications.json';
+import te_payments from './te/payments.json';
+import te_pg from './te/pg.json';
+import te_plans from './te/plans.json';
+import te_rooms from './te/rooms.json';
+import te_settings from './te/settings.json';
+import te_staff from './te/staff.json';
+
+export const BUILT_IN: Record<string, { version: string; words: Record<string, string> }> = {
+  en: { version: '29f2664f9690', words: { ...en_account, ...en_admins, ...en_attendance, ...en_auth, ...en_common, ...en_expenses, ...en_home, ...en_insights, ...en_language, ...en_members, ...en_menu, ...en_nav, ...en_notifications, ...en_payments, ...en_pg, ...en_plans, ...en_rooms, ...en_settings, ...en_staff } },
+  hi: { version: '96e9e0bdce84', words: { ...hi_account, ...hi_admins, ...hi_attendance, ...hi_auth, ...hi_common, ...hi_expenses, ...hi_home, ...hi_insights, ...hi_language, ...hi_members, ...hi_menu, ...hi_nav, ...hi_notifications, ...hi_payments, ...hi_pg, ...hi_plans, ...hi_rooms, ...hi_settings, ...hi_staff } },
+  kn: { version: '4115dbe48c6b', words: { ...kn_account, ...kn_admins, ...kn_attendance, ...kn_auth, ...kn_common, ...kn_expenses, ...kn_home, ...kn_insights, ...kn_language, ...kn_members, ...kn_menu, ...kn_nav, ...kn_notifications, ...kn_payments, ...kn_pg, ...kn_plans, ...kn_rooms, ...kn_settings, ...kn_staff } },
+  te: { version: 'e55178161d17', words: { ...te_account, ...te_admins, ...te_attendance, ...te_auth, ...te_common, ...te_expenses, ...te_home, ...te_insights, ...te_language, ...te_members, ...te_menu, ...te_nav, ...te_notifications, ...te_payments, ...te_pg, ...te_plans, ...te_rooms, ...te_settings, ...te_staff } },
+};

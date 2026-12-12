@@ -1,3 +1,5 @@
+import { t, type Language } from '@/lib/words';
+
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.manaze.online/api/v1';
 
 export type Admin = {
@@ -8,6 +10,8 @@ export type Admin = {
   is_active: boolean;
   last_login_at: string | null;
   created_at: string;
+  /** The app language saved on the account; missing in profiles saved by older builds. */
+  language?: Language | null;
 };
 
 export type AuthResponse = {
@@ -791,6 +795,14 @@ export type SignupInput = {
   mobile_no: string;
   email: string;
   password: string;
+  language?: Language;
+};
+
+/** GET /config/: the app's words for one language, only when `version` isn't the current one. */
+export type AppConfig = {
+  languages: { code: Language; name: string }[];
+  strings_version: string;
+  strings?: Record<string, string>;
 };
 
 /** A failed request. `fieldErrors` holds the backend's 400 `{field: [message]}` errors. */
@@ -848,7 +860,7 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
       credentials: 'omit',
     });
   } catch {
-    throw new ApiError(0, "Can't reach the server. Check your internet connection and try again.");
+    throw new ApiError(0, t('common.network_error'));
   }
 
   const data = response.status === 204 ? null : await response.json().catch(() => null);
@@ -871,7 +883,7 @@ function toApiError(status: number, data: unknown): ApiError {
   }
 
   if (!message && Object.keys(fieldErrors).length === 0) {
-    message = 'Something went wrong. Please try again.';
+    message = t('common.generic_error');
   }
   return new ApiError(status, message, fieldErrors);
 }
@@ -882,6 +894,9 @@ export const api = {
   signup: (input: SignupInput) => request<AuthResponse>('/auth/signup/', { method: 'POST', body: input }),
   logout: () => request<null>('/auth/logout/', { method: 'POST' }),
   me: () => request<Admin>('/me/'),
+  /** Needs no login. */
+  config: (lang: Language, version: string) => request<AppConfig>(withQuery('/config/', { lang, version })),
+  setLanguage: (language: Language) => request<Admin>('/me/language/', { method: 'PUT', body: { language } }),
   subscription: () => request<SubscriptionInfo>('/subscription/'),
   cancelSubscription: () => request<SubscriptionInfo>('/subscription/cancel/', { method: 'POST' }),
   startRazorpayCheckout: (plan_code: string) =>

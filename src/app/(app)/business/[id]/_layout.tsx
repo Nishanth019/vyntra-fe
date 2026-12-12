@@ -9,6 +9,7 @@ import { useStackOptions } from '@/hooks/use-stack-options';
 import { useWideLayout } from '@/hooks/use-wide-layout';
 import { api, ApiError } from '@/lib/api';
 import { BusinessContext } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 import { defaultBusiness } from '@/lib/default-business';
 import { isPg } from '@/lib/pg';
 import { useSession } from '@/lib/session';
@@ -16,6 +17,7 @@ import { useSession } from '@/lib/session';
 /** Loads the business account once and shares it with every screen inside it. */
 export default function BusinessLayout() {
   const stackOptions = useStackOptions();
+  const t = useT();
   const wide = useWideLayout();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
 
@@ -47,46 +49,46 @@ export default function BusinessLayout() {
         <View style={styles.flex}>
           <Stack screenOptions={stackOptions}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: account.name }} />
-            <Stack.Screen name="settings" options={{ title: 'Organisation Settings' }} />
-            <Stack.Screen name="members/new" options={{ title: 'Add Member' }} />
-            <Stack.Screen name="members/import" options={{ title: 'Import Members' }} />
-            <Stack.Screen name="members/[memberId]" options={{ title: 'Member Profile' }} />
-            <Stack.Screen name="members/edit" options={{ title: 'Edit Member' }} />
-            <Stack.Screen name="members/payment" options={{ title: 'Record Payment' }} />
-            <Stack.Screen name="members/history" options={{ title: isPg(account) ? 'History' : 'Member History' }} />
-            <Stack.Screen name="members/plan" options={{ title: 'Membership' }} />
-            <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-            <Stack.Screen name="notification-settings" options={{ title: 'Notification Settings' }} />
-            <Stack.Screen name="plans/index" options={{ title: 'Membership Plans' }} />
-            <Stack.Screen name="plans/new" options={{ title: 'Add Plan' }} />
-            <Stack.Screen name="plans/[planId]" options={{ title: 'Edit Plan' }} />
-            <Stack.Screen name="attendance/index" options={{ title: 'Attendance' }} />
-            <Stack.Screen name="attendance/mark" options={{ title: 'Mark Attendance' }} />
-            <Stack.Screen name="attendance/report" options={{ title: 'Attendance Report' }} />
-            <Stack.Screen name="staff/index" options={{ title: 'Manage Staff' }} />
-            <Stack.Screen name="staff/new" options={{ title: 'Add Staff' }} />
-            <Stack.Screen name="staff/[staffId]" options={{ title: 'Staff' }} />
-            <Stack.Screen name="admins/index" options={{ title: 'Manage Admins' }} />
-            <Stack.Screen name="admins/new" options={{ title: 'Add Admin' }} />
-            <Stack.Screen name="admins/[adminId]" options={{ title: 'Edit Admin' }} />
-            <Stack.Screen name="staff/salaries" options={{ title: 'Staff Salaries' }} />
-            <Stack.Screen name="expenses/index" options={{ title: 'Expenses' }} />
-            <Stack.Screen name="expenses/new" options={{ title: 'Add Expense' }} />
-            <Stack.Screen name="expenses/[expenseId]" options={{ title: 'Expense' }} />
-            <Stack.Screen name="pg/settings" options={{ title: 'PG Settings' }} />
-            <Stack.Screen name="pg/rooms/new" options={{ title: 'Add Room' }} />
-            <Stack.Screen name="pg/rooms/[roomId]" options={{ title: 'Edit Room' }} />
-            <Stack.Screen name="pg/tenants/new" options={{ title: 'Add Tenant' }} />
-            <Stack.Screen name="pg/tenants/[memberId]" options={{ title: 'Tenant' }} />
-            <Stack.Screen name="pg/tenants/edit" options={{ title: 'Edit Tenant' }} />
-            <Stack.Screen name="pg/tenants/rent" options={{ title: 'Record Rent' }} />
-            <Stack.Screen name="pg/tenants/charge" options={{ title: 'Add Charge' }} />
-            <Stack.Screen name="pg/tenants/discount" options={{ title: 'Discount' }} />
-            <Stack.Screen name="pg/tenants/deposit" options={{ title: 'Security Deposit' }} />
-            <Stack.Screen name="pg/tenants/shift" options={{ title: 'Shift Bed' }} />
-            <Stack.Screen name="pg/tenants/notice" options={{ title: 'Give Notice' }} />
-            <Stack.Screen name="pg/tenants/checkout" options={{ title: 'Check Out' }} />
-            <Stack.Screen name="pg/tenants/move-in" options={{ title: 'Move Back In' }} />
+            <Stack.Screen name="settings" options={{ title: t('nav.organisation_settings') }} />
+            <Stack.Screen name="members/new" options={{ title: t('nav.add_member') }} />
+            <Stack.Screen name="members/import" options={{ title: t('nav.import_members') }} />
+            <Stack.Screen name="members/[memberId]" options={{ title: t('nav.member_profile') }} />
+            <Stack.Screen name="members/edit" options={{ title: t('nav.edit_member') }} />
+            <Stack.Screen name="members/payment" options={{ title: t('nav.record_payment') }} />
+            <Stack.Screen name="members/history" options={{ title: isPg(account) ? t('nav.history') : t('nav.member_history') }} />
+            <Stack.Screen name="members/plan" options={{ title: t('nav.membership') }} />
+            <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
+            <Stack.Screen name="notification-settings" options={{ title: t('nav.notification_settings') }} />
+            <Stack.Screen name="plans/index" options={{ title: t('nav.plans') }} />
+            <Stack.Screen name="plans/new" options={{ title: t('nav.add_plan') }} />
+            <Stack.Screen name="plans/[planId]" options={{ title: t('nav.edit_plan') }} />
+            <Stack.Screen name="attendance/index" options={{ title: t('nav.attendance') }} />
+            <Stack.Screen name="attendance/mark" options={{ title: t('nav.mark_attendance') }} />
+            <Stack.Screen name="attendance/report" options={{ title: t('nav.attendance_report') }} />
+            <Stack.Screen name="staff/index" options={{ title: t('nav.manage_staff') }} />
+            <Stack.Screen name="staff/new" options={{ title: t('nav.add_staff') }} />
+            <Stack.Screen name="staff/[staffId]" options={{ title: t('nav.staff') }} />
+            <Stack.Screen name="admins/index" options={{ title: t('nav.manage_admins') }} />
+            <Stack.Screen name="admins/new" options={{ title: t('nav.add_admin') }} />
+            <Stack.Screen name="admins/[adminId]" options={{ title: t('nav.edit_admin') }} />
+            <Stack.Screen name="staff/salaries" options={{ title: t('nav.staff_salaries') }} />
+            <Stack.Screen name="expenses/index" options={{ title: t('nav.expenses') }} />
+            <Stack.Screen name="expenses/new" options={{ title: t('nav.add_expense') }} />
+            <Stack.Screen name="expenses/[expenseId]" options={{ title: t('nav.expense') }} />
+            <Stack.Screen name="pg/settings" options={{ title: t('nav.pg_settings') }} />
+            <Stack.Screen name="pg/rooms/new" options={{ title: t('nav.add_room') }} />
+            <Stack.Screen name="pg/rooms/[roomId]" options={{ title: t('nav.edit_room') }} />
+            <Stack.Screen name="pg/tenants/new" options={{ title: t('nav.add_tenant') }} />
+            <Stack.Screen name="pg/tenants/[memberId]" options={{ title: t('nav.tenant') }} />
+            <Stack.Screen name="pg/tenants/edit" options={{ title: t('nav.edit_tenant') }} />
+            <Stack.Screen name="pg/tenants/rent" options={{ title: t('nav.record_rent') }} />
+            <Stack.Screen name="pg/tenants/charge" options={{ title: t('nav.add_charge') }} />
+            <Stack.Screen name="pg/tenants/discount" options={{ title: t('nav.discount') }} />
+            <Stack.Screen name="pg/tenants/deposit" options={{ title: t('nav.security_deposit') }} />
+            <Stack.Screen name="pg/tenants/shift" options={{ title: t('nav.shift_bed') }} />
+            <Stack.Screen name="pg/tenants/notice" options={{ title: t('nav.give_notice') }} />
+            <Stack.Screen name="pg/tenants/checkout" options={{ title: t('nav.check_out') }} />
+            <Stack.Screen name="pg/tenants/move-in" options={{ title: t('nav.move_back_in') }} />
           </Stack>
         </View>
       </View>

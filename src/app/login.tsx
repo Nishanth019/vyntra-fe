@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { TextField } from '@/components/ui/text-field';
 import { api, ApiError } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
 type Fields = 'login' | 'password';
 
 export default function LoginScreen() {
   const { signIn } = useSession();
+  const t = useT();
   const passwordRef = useRef<TextInput>(null);
 
   const [values, setValues] = useState<Record<Fields, string>>({ login: '', password: '' });
@@ -27,8 +29,8 @@ export default function LoginScreen() {
   async function submit() {
     const login = values.login.trim();
     const nextErrors: Partial<Record<Fields, string>> = {};
-    if (!login) nextErrors.login = 'Enter your email or mobile number.';
-    if (!values.password) nextErrors.password = 'Enter your password.';
+    if (!login) nextErrors.login = t('auth.login_required');
+    if (!values.password) nextErrors.password = t('auth.password_required');
 
     setErrors(nextErrors);
     setFormError('');
@@ -47,16 +49,16 @@ export default function LoginScreen() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Log in to manage your business"
-      footer={{ prompt: 'New to Manaze?', linkLabel: 'Create an account', href: '/signup' }}>
+      title={t('auth.login_title')}
+      subtitle={t('auth.login_subtitle')}
+      footer={{ prompt: t('auth.new_here'), linkLabel: t('auth.create_account_link'), href: '/signup' }}>
       {formError ? <ErrorBanner message={formError} /> : null}
 
       <TextField
-        label="Email or mobile number"
+        label={t('auth.login_field')}
         hideLabel
         icon="mail"
-        placeholder="Email or mobile number"
+        placeholder={t('auth.login_field')}
         value={values.login}
         onChangeText={(text) => update('login', text)}
         error={errors.login}
@@ -70,10 +72,10 @@ export default function LoginScreen() {
       />
       <TextField
         ref={passwordRef}
-        label="Password"
+        label={t('auth.password')}
         hideLabel
         icon="lock"
-        placeholder="Password"
+        placeholder={t('auth.password')}
         password
         value={values.password}
         onChangeText={(text) => update('password', text)}
@@ -85,7 +87,7 @@ export default function LoginScreen() {
         onSubmitEditing={submit}
       />
 
-      <Button title="Log in" trailingIcon="arrowRight" loading={submitting} onPress={submit} />
+      <Button title={t('auth.login_button')} trailingIcon="arrowRight" loading={submitting} onPress={submit} />
     </AuthLayout>
   );
 }

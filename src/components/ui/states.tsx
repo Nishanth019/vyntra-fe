@@ -6,17 +6,19 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { MaxFormWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
 /** Full-screen placeholder while the first load is in flight, or its error with a retry. */
 export function LoadingState({ error, onRetry }: { error: string; onRetry: () => void }) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <View style={styles.centered}>
       {error ? (
         <View style={styles.errorBox}>
           <ErrorBanner message={error} />
-          <Button title="Try again" variant="secondary" onPress={onRetry} />
+          <Button title={t('common.try_again')} variant="secondary" onPress={onRetry} />
         </View>
       ) : (
         <ActivityIndicator color={theme.primary} size="large" />

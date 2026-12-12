@@ -5,14 +5,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Radius, shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0] & {
+  /** `title` is a key for t(). */
   tabs: { name: string; title: string; icon: IconName }[];
 };
 
 /** Floating white bar; the active tab is a solid brand pill. */
 export function TabBar({ state, navigation, insets, tabs }: TabBarProps) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, Spacing.three), backgroundColor: theme.background }]}>
@@ -33,11 +36,11 @@ export function TabBar({ state, navigation, insets, tabs }: TabBarProps) {
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={tab.title}
+              accessibilityLabel={t(tab.title)}
               onPress={onPress}
               style={[styles.tab, focused && [{ backgroundColor: theme.primary }, shadow(theme.primary, 2)]]}>
               <Icon name={tab.icon} color={color} size={24} />
-              <Text style={[styles.label, { color }]}>{tab.title}</Text>
+              <Text style={[styles.label, { color }]}>{t(tab.title)}</Text>
             </Pressable>
           );
         })}

@@ -12,11 +12,11 @@ export const MEMBER_IMPORT_TEMPLATE_URL = `${API_URL}/members/import/template/`;
 /** A payment's printable receipt (the token in the link stands in for the login). */
 export const receiptUrl = (token: string) => `${SITE_URL}/receipts/${token}/`;
 
-/** Policy pages Razorpay requires to be linked from the website. */
+/** Policy pages Razorpay requires to be linked from the website (`label` is a key for t()). */
 export const POLICY_LINKS = [
-  { label: 'Terms', url: `${SITE_URL}/terms/` },
-  { label: 'Privacy', url: PRIVACY_POLICY_URL },
-  { label: 'Refunds', url: `${SITE_URL}/refunds/` },
-  { label: 'Shipping', url: `${SITE_URL}/shipping/` },
-  { label: 'Contact', url: `${SITE_URL}/contact/` },
+  { label: 'auth.policy_terms', url: `${SITE_URL}/terms/` },
+  { label: 'auth.policy_privacy', url: PRIVACY_POLICY_URL },
+  { label: 'auth.policy_refunds', url: `${SITE_URL}/refunds/` },
+  { label: 'auth.policy_shipping', url: `${SITE_URL}/shipping/` },
+  { label: 'auth.policy_contact', url: `${SITE_URL}/contact/` },
 ];

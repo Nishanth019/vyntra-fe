@@ -18,6 +18,7 @@ import { initials } from '@/lib/format';
 import { ACCOUNT_DELETION_URL, PRIVACY_POLICY_URL } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { useSubscription } from '@/lib/subscription';
+import { t } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -154,7 +155,7 @@ function PersonalInformation({ admin }: { admin: Admin }) {
     };
     const nextErrors: Record<string, string> = {};
     if (!input.full_name) nextErrors.full_name = 'Enter your name.';
-    if (!isValidMobile(input.mobile_no)) nextErrors.mobile_no = MOBILE_ERROR;
+    if (!isValidMobile(input.mobile_no)) nextErrors.mobile_no = t(MOBILE_ERROR);
     if (!EMAIL_PATTERN.test(input.email)) nextErrors.email = 'Enter a valid email address.';
     setErrors(nextErrors);
     setFormError('');

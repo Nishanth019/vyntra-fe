@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { ApiError, type PgRoom, type PgSettings, type PgTenantInput, type PgTenantProfile } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 import { BILLING_CYCLES, ID_TYPES } from '@/lib/pg';
 
@@ -74,10 +75,10 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
     trimmed.email = trimmed.email.toLowerCase();
     const next: Record<string, string> = {};
     if (!trimmed.first_name) next.first_name = 'Enter the first name.';
-    if (!isValidMobile(trimmed.phone)) next.phone = MOBILE_ERROR;
+    if (!isValidMobile(trimmed.phone)) next.phone = t(MOBILE_ERROR);
     if (trimmed.email && !EMAIL_PATTERN.test(trimmed.email)) next.email = 'Enter a valid email address.';
     if (trimmed.emergency_contact_phone && !isValidMobile(trimmed.emergency_contact_phone)) {
-      next.emergency_contact_phone = MOBILE_ERROR;
+      next.emergency_contact_phone = t(MOBILE_ERROR);
     }
     if (trimmed.id_last4 && !/^[0-9A-Za-z]{4}$/.test(trimmed.id_last4)) next.id_last4 = 'Enter the last 4 characters.';
     if (tenant) {
