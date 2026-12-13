@@ -17,12 +17,14 @@ import { api, type Attendance, type Member, type Paginated } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatLongDate } from '@/lib/dates';
 import { attendanceTimes, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 const NO_RECORDS: Paginated<Attendance> = { count: 0, next: null, previous: null, results: [] };
 
 /** One member's attendance history. */
 export default function AttendanceReportScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const params = useLocalSearchParams<{ memberId?: string }>();
 
@@ -46,11 +48,11 @@ export default function AttendanceReportScreen() {
   const list = usePaginatedList(fetchPage);
 
   const filters = (
-    <Card title="Report filters">
+    <Card title={t('attendance.report_filters')}>
       <SelectField
-        label="Member name"
+        label={t('attendance.member_name')}
         icon="search"
-        placeholder="Select member"
+        placeholder={t('attendance.member_placeholder')}
         value={member ? `${memberName(member)} (#${member.member_code})` : undefined}
         onPress={() => setPickerOpen(true)}
       />
@@ -62,10 +64,12 @@ export default function AttendanceReportScreen() {
       <IconBadge name="checkIn" tone="success" />
       <View style={styles.flex}>
         <Text style={[styles.summaryValue, { color: theme.text }]}>
-          {list.count} {list.count === 1 ? 'day' : 'days'} attended
+          {t(list.count === 1 ? 'attendance.days_attended_one' : 'attendance.days_attended_other', { count: list.count })}
         </Text>
         <Text style={[styles.summaryHint, { color: theme.textSecondary }]}>
-          {list.items?.[0] ? `Last visit ${formatLongDate(list.items[0].attendance_date)}` : 'No visits yet'}
+          {list.items?.[0]
+            ? t('attendance.last_visit', { date: formatLongDate(list.items[0].attendance_date) })
+            : t('attendance.no_visits')}
         </Text>
       </View>
       <StatusPill {...membershipStatus(member)} />
@@ -103,19 +107,19 @@ export default function AttendanceReportScreen() {
           !member ? (
             <EmptyState
               icon="search"
-              title="No person selected"
-              message="Select a member above to generate the report."
+              title={t('attendance.no_person_title')}
+              message={t('attendance.no_person_message')}
             />
           ) : list.items === null ? (
             <ActivityIndicator color={theme.primary} style={styles.loader} />
           ) : (
             <EmptyState
               icon="checkIn"
-              title="No attendance yet"
-              message={`${memberName(member)} hasn't been marked present.`}
+              title={t('attendance.no_attendance_title')}
+              message={t('attendance.no_attendance_message', { name: memberName(member) })}
               action={
                 <Button
-                  title="Mark Attendance"
+                  title={t('attendance.mark_button')}
                   icon="check"
                   onPress={() =>
                     router.push({
