@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { use, useCallback, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { greeting, HeroButton, SectionTitle, TileGrid, type Tile } from '@/components/dashboard-parts';
+import { greetingKey, HeroButton, SectionTitle, TileGrid, type Tile } from '@/components/dashboard-parts';
 import { SubscriptionBanner } from '@/components/subscription-banner';
 import { TabHeader, TabsContext } from '@/components/tab-header';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -17,12 +17,14 @@ import { useWideLayout } from '@/hooks/use-wide-layout';
 import { api } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { type TenantFilterKey } from '@/components/pg/tenant-filters';
 import { useSession } from '@/lib/session';
 
 /** Home of a PG: beds, rent due and money this month. */
 export function PgHome() {
   const theme = useTheme();
+  const t = useT();
   const { admin } = useSession();
   const { account } = useBusiness();
   const { setUnread } = use(TabsContext);
@@ -51,18 +53,18 @@ export function PgHome() {
   const { beds, tenants, dues, collections } = stats;
   const occupancy = beds.total ? Math.round((100 * beds.occupied) / beds.total) : 0;
   const overview: Tile[] = [
-    { label: 'Beds Filled', value: `${beds.occupied}/${beds.total}`, icon: 'bed', tone: 'success', href: roomsHref },
-    { label: 'Vacant Beds', value: beds.vacant, icon: 'bed', tone: 'accent', href: roomsHref },
-    { label: 'Tenants', value: tenants.living, icon: 'userGroup', tone: 'primary', href: tenantsHref('living') },
-    { label: 'Leaving This Week', value: tenants.leaving_this_week, icon: 'logoutDoor', tone: 'warning', href: tenantsHref('notice') },
+    { label: t('home.beds_filled'), value: `${beds.occupied}/${beds.total}`, icon: 'bed', tone: 'success', href: roomsHref },
+    { label: t('home.vacant_beds'), value: beds.vacant, icon: 'bed', tone: 'accent', href: roomsHref },
+    { label: t('home.tenants'), value: tenants.living, icon: 'userGroup', tone: 'primary', href: tenantsHref('living') },
+    { label: t('home.leaving_this_week'), value: tenants.leaving_this_week, icon: 'logoutDoor', tone: 'warning', href: tenantsHref('notice') },
   ];
   const money: Tile[] = [
-    { label: 'Collected Today', value: formatMoney(collections.today_collection), icon: 'rupee', tone: 'success', href: tenantsHref('living') },
-    { label: 'This Month', value: formatMoney(collections.month_collection), icon: 'report', tone: 'primary', href: tenantsHref('living') },
-    { label: 'Rent Pending', value: formatMoney(dues.total), icon: 'card', tone: 'danger', href: tenantsHref('dues') },
-    { label: 'Overdue', value: formatMoney(dues.overdue), icon: 'clock', tone: 'danger', href: tenantsHref('dues') },
-    { label: 'Deposits Held', value: formatMoney(stats.deposits_held), icon: 'savings', tone: 'accent', href: tenantsHref('living') },
-    { label: 'Expenses This Month', value: formatMoney(stats.month_expenses), icon: 'wallet', tone: 'warning', href: expensesHref },
+    { label: t('home.collected_today'), value: formatMoney(collections.today_collection), icon: 'rupee', tone: 'success', href: tenantsHref('living') },
+    { label: t('home.this_month'), value: formatMoney(collections.month_collection), icon: 'report', tone: 'primary', href: tenantsHref('living') },
+    { label: t('home.rent_pending'), value: formatMoney(dues.total), icon: 'card', tone: 'danger', href: tenantsHref('dues') },
+    { label: t('home.overdue'), value: formatMoney(dues.overdue), icon: 'clock', tone: 'danger', href: tenantsHref('dues') },
+    { label: t('home.deposits_held'), value: formatMoney(stats.deposits_held), icon: 'savings', tone: 'accent', href: tenantsHref('living') },
+    { label: t('home.expenses_this_month'), value: formatMoney(stats.month_expenses), icon: 'wallet', tone: 'warning', href: expensesHref },
   ];
 
   return (
@@ -71,7 +73,7 @@ export function PgHome() {
       <Screen onRefresh={refresh} refreshing={refreshing} maxWidth={wide ? PageWidth.desktop : PageWidth.phone}>
         <View>
           <Text style={[styles.greeting, { color: theme.text }]}>
-            {greeting()}, {admin?.full_name.split(' ')[0]}
+            {t(greetingKey(), { name: admin?.full_name.split(' ')[0] ?? '' })}
           </Text>
           <Text style={[styles.date, { color: theme.textSecondary }]}>
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
@@ -86,44 +88,44 @@ export function PgHome() {
             <Icon name="bed" color="rgba(255,255,255,0.28)" size={130} />
           </View>
           <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>
-            {beds.total === 0 ? 'Set up your rooms' : `${occupancy}% beds filled`}
+            {beds.total === 0 ? t('home.pg_hero_setup_title') : t('home.pg_hero_filled', { percent: occupancy })}
           </Text>
           <Text style={[styles.heroText, { color: theme.onPrimary }]}>
             {beds.total === 0
-              ? 'Add rooms and beds, then move your tenants in.'
+              ? t('home.pg_hero_setup_text')
               : dues.tenants > 0
-                ? `${dues.tenants} tenant${dues.tenants === 1 ? '' : 's'} with rent pending.`
-                : 'Everyone is paid up. Nice!'}
+                ? t(dues.tenants === 1 ? 'home.pg_hero_pending_one' : 'home.pg_hero_pending_other', { count: dues.tenants })
+                : t('home.pg_hero_paid_up')}
           </Text>
           <View style={styles.heroActions}>
             {beds.total === 0 ? (
               <HeroButton
-                title="Add Room"
+                title={t('home.add_room')}
                 icon="add"
                 solid
                 onPress={() => router.push({ pathname: '/business/[id]/pg/rooms/new', params })}
               />
             ) : (
               <HeroButton
-                title="Add Tenant"
+                title={t('home.add_tenant')}
                 icon="personAdd"
                 solid
                 onPress={() => router.push({ pathname: '/business/[id]/pg/tenants/new', params })}
               />
             )}
-            <HeroButton title="Rent Due" icon="card" onPress={() => router.navigate(tenantsHref('dues'))} />
+            <HeroButton title={t('home.rent_due')} icon="card" onPress={() => router.navigate(tenantsHref('dues'))} />
           </View>
         </View>
 
         {error ? <ErrorBanner message={error} /> : null}
 
-        <SectionTitle title="Beds & tenants" href={roomsHref} />
+        <SectionTitle title={t('home.beds_and_tenants')} href={roomsHref} />
         <TileGrid tiles={overview} columns={wide ? 4 : 2} />
 
-        <SectionTitle title="Money" href={tenantsHref('dues')} />
+        <SectionTitle title={t('home.money')} href={tenantsHref('dues')} />
         <TileGrid tiles={money} columns={wide ? 3 : 2} />
         <View style={[styles.profit, { backgroundColor: Number(stats.month_profit) >= 0 ? theme.successSoft : theme.dangerSoft }]}>
-          <Text style={[styles.profitLabel, { color: theme.textSecondary }]}>This month after expenses</Text>
+          <Text style={[styles.profitLabel, { color: theme.textSecondary }]}>{t('home.profit_label')}</Text>
           <Text style={[styles.profitValue, { color: Number(stats.month_profit) >= 0 ? theme.success : theme.danger }]}>
             {formatMoney(stats.month_profit)}
           </Text>

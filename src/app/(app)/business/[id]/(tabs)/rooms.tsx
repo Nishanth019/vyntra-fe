@@ -18,20 +18,22 @@ import { useWideLayout } from '@/hooks/use-wide-layout';
 import { api, type PgBed, type PgRoom } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { isPg } from '@/lib/pg';
 
 /** A PG's rooms, floor by floor, with every bed: who's on it, or free to fill. */
 export default function RoomsScreen() {
   const { account } = useBusiness();
-  return isPg(account) ? <PgRooms /> : <EmptyState icon="bed" title="Rooms are for PGs" />;
+  const t = useT();
+  return isPg(account) ? <PgRooms /> : <EmptyState icon="bed" title={t('rooms.only_for_pg')} />;
 }
 
 const ALL = '__all__';
 
 /** "Floor 1", "Ground" or the floor as typed; rooms without one are "No floor". */
-function floorLabel(floor: string) {
-  if (!floor) return 'No floor';
-  return /^\d+$/.test(floor) ? `Floor ${floor}` : floor;
+function floorLabel(floor: string, t: ReturnType<typeof useT>) {
+  if (!floor) return t('rooms.no_floor');
+  return /^\d+$/.test(floor) ? t('rooms.floor_number', { floor }) : floor;
 }
 
 /** Ground first, then numbered floors in order, then the rest A–Z. */
@@ -48,6 +50,7 @@ function compareFloors(a: string, b: string) {
 
 function PgRooms() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const page = useWideLayout()
     ? ({ width: '100%', maxWidth: PageWidth.desktop + 40, alignSelf: 'center' } as const)
@@ -82,9 +85,9 @@ function PgRooms() {
   return (
     <>
       <TabHeader
-        title="Rooms"
-        subtitle="Beds and who is on them"
-        action={<HeaderButton icon="add" label="Add room" filled onPress={addRoom} />}
+        title={t('rooms.title')}
+        subtitle={t('rooms.subtitle')}
+        action={<HeaderButton icon="add" label={t('rooms.add_room_label')} filled onPress={addRoom} />}
       />
       {!rooms ? (
         <LoadingState error={error} onRetry={retry} />
@@ -94,10 +97,10 @@ function PgRooms() {
             <SubscriptionBanner />
             {rooms.length ? (
               <TextField
-                label="Search rooms"
+                label={t('rooms.search_label')}
                 hideLabel
                 icon="search"
-                placeholder="Search room number or tenant"
+                placeholder={t('rooms.search_placeholder')}
                 value={search}
                 onChangeText={setSearch}
                 autoCapitalize="none"
@@ -112,18 +115,18 @@ function PgRooms() {
               showsHorizontalScrollIndicator={false}
               style={[styles.filtersScroll, page]}
               contentContainerStyle={[styles.filters, page && styles.filtersWrap]}>
-              <Chip pill label="All floors" count={rooms.length} selected={selected === ALL} onPress={() => setFloor(ALL)} />
+              <Chip pill label={t('rooms.all_floors')} count={rooms.length} selected={selected === ALL} onPress={() => setFloor(ALL)} />
               {floors.map((item) => (
                 <Chip
                   key={item || 'none'}
                   pill
-                  label={floorLabel(item)}
+                  label={floorLabel(item, t)}
                   count={rooms.filter((room) => floorOf(room) === item).length}
                   selected={selected === item}
                   onPress={() => setFloor(item)}
                 />
               ))}
-              <Chip pill label="Free beds" count={allFree} selected={freeOnly} onPress={() => setFreeOnly(!freeOnly)} />
+              <Chip pill label={t('rooms.free_beds')} count={allFree} selected={freeOnly} onPress={() => setFreeOnly(!freeOnly)} />
             </ScrollView>
           ) : null}
 
@@ -140,10 +143,14 @@ function PgRooms() {
                 {shown.length ? (
                   <View style={[styles.summary, { backgroundColor: theme.primarySoft }]}>
                     <Text style={[styles.summaryTitle, { color: theme.primary }]}>
-                      {selected === ALL ? 'All floors' : floorLabel(selected)}
+                      {selected === ALL ? t('rooms.all_floors') : floorLabel(selected, t)}
                     </Text>
                     <Text style={[styles.summaryText, { color: theme.primary }]}>
-                      {shown.length} room{shown.length === 1 ? '' : 's'} · {beds.length} beds · {free} free
+                      {[
+                        t(shown.length === 1 ? 'rooms.summary_rooms_one' : 'rooms.summary_rooms_other', { count: shown.length }),
+                        t(beds.length === 1 ? 'rooms.summary_beds_one' : 'rooms.summary_beds_other', { count: beds.length }),
+                        t('rooms.summary_free', { count: free }),
+                      ].join(' · ')}
                     </Text>
                   </View>
                 ) : null}
@@ -153,15 +160,15 @@ function PgRooms() {
               rooms.length === 0 ? (
                 <EmptyState
                   icon="bed"
-                  title="No rooms yet"
-                  message="Add your rooms with how many beds each has. Then move tenants in, bed by bed."
-                  action={<Button title="Add Room" icon="add" onPress={addRoom} />}
+                  title={t('rooms.empty_title')}
+                  message={t('rooms.empty_text')}
+                  action={<Button title={t('rooms.add_room')} icon="add" onPress={addRoom} />}
                 />
               ) : (
                 <EmptyState
                   icon="bed"
-                  title={freeOnly ? 'No free beds here' : 'No rooms found'}
-                  message={query ? `Nothing matches "${search.trim()}".` : undefined}
+                  title={freeOnly ? t('rooms.no_free_beds_here') : t('rooms.none_found')}
+                  message={query ? t('rooms.no_match', { query: search.trim() }) : undefined}
                 />
               )
             }
@@ -174,6 +181,7 @@ function PgRooms() {
 
 function RoomCard({ room }: { room: PgRoom }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const free = room.beds.filter((bed) => !bed.occupant).length;
 
@@ -181,21 +189,21 @@ function RoomCard({ room }: { room: PgRoom }) {
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, shadow(theme.shadow)]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Edit room ${room.room_number}`}
+        accessibilityLabel={t('rooms.edit_room_label', { room: room.room_number })}
         onPress={() =>
           router.push({ pathname: '/business/[id]/pg/rooms/[roomId]', params: { id: account.id, roomId: room.id } })
         }
         style={({ pressed }) => [styles.cardHeader, pressed && styles.pressed]}>
         <View style={styles.flex}>
-          <Text style={[styles.roomName, { color: theme.text }]}>Room {room.room_number}</Text>
+          <Text style={[styles.roomName, { color: theme.text }]}>{t('rooms.room_name', { room: room.room_number })}</Text>
           <Text style={[styles.roomMeta, { color: theme.textSecondary }]}>
-            {[room.floor?.trim() ? floorLabel(room.floor.trim()) : null, room.is_ac ? 'AC' : 'Non-AC', `${formatMoney(room.rent_per_bed)}/bed`]
+            {[room.floor?.trim() ? floorLabel(room.floor.trim(), t) : null, room.is_ac ? t('rooms.ac') : t('rooms.non_ac'), t('rooms.rent_per_bed', { rent: formatMoney(room.rent_per_bed) })]
               .filter(Boolean)
               .join(' · ')}
           </Text>
         </View>
         <Text style={[styles.free, { color: free ? theme.success : theme.textSecondary }]}>
-          {free ? `${free} free` : 'Full'}
+          {room.beds.length === 0 ? t('rooms.no_beds') : free ? t('rooms.free_count', { count: free }) : t('rooms.full')}
         </Text>
         <Icon name="edit" color={theme.textSecondary} size={18} />
       </Pressable>
@@ -210,6 +218,7 @@ function RoomCard({ room }: { room: PgRoom }) {
 
 function BedTile({ bed }: { bed: PgBed }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const occupant = bed.occupant;
   const leaving = occupant?.tenancy_status === 'NOTICE';
@@ -231,14 +240,14 @@ function BedTile({ bed }: { bed: PgBed }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={occupant ? `Bed ${bed.label}: ${occupant.name}` : `Bed ${bed.label}: free, add a tenant`}
+      accessibilityLabel={occupant ? t('rooms.bed_taken_label', { bed: bed.label, name: occupant.name }) : t('rooms.bed_free_label', { bed: bed.label })}
       onPress={open}
       style={({ pressed }) => [styles.bed, { backgroundColor: tint }, pressed && styles.pressed]}>
       <Icon name={occupant ? 'bed' : 'add'} color={color} size={18} />
       <View style={styles.flex}>
-        <Text style={[styles.bedLabel, { color }]}>Bed {bed.label}</Text>
+        <Text style={[styles.bedLabel, { color }]}>{t('rooms.bed_name', { bed: bed.label })}</Text>
         <Text style={[styles.bedName, { color: theme.text }]} numberOfLines={1}>
-          {occupant ? occupant.name : 'Free'}
+          {occupant ? occupant.name : t('rooms.free')}
         </Text>
       </View>
     </Pressable>

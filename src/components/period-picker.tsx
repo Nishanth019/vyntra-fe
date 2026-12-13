@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Radius, shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 import type { Period, PeriodKey } from '@/lib/periods';
 
 type PeriodPickerProps = {
@@ -15,6 +16,7 @@ type PeriodPickerProps = {
 /** A dropdown of report periods (This Month, Last Week, … Custom). */
 export function PeriodPicker({ periods, value, onChange }: PeriodPickerProps) {
   const theme = useTheme();
+  const t = useT();
   const anchor = useRef<View>(null);
   const [menu, setMenu] = useState<{ top: number; width: number } | null>(null);
   const selected = periods.find((period) => period.key === value)!;
@@ -28,10 +30,10 @@ export function PeriodPicker({ periods, value, onChange }: PeriodPickerProps) {
       <Pressable
         ref={anchor}
         accessibilityRole="button"
-        accessibilityLabel={`Period: ${selected.label}`}
+        accessibilityLabel={t('insights.period_label', { period: t(selected.labelKey) })}
         onPress={open}
         style={[styles.field, { backgroundColor: theme.surface, borderColor: theme.border }, shadow(theme.shadow)]}>
-        <Text style={[styles.value, { color: theme.text }]}>{selected.label}</Text>
+        <Text style={[styles.value, { color: theme.text }]}>{t(selected.labelKey)}</Text>
         <Icon name="chevronDown" color={theme.text} size={18} />
       </Pressable>
 
@@ -42,7 +44,7 @@ export function PeriodPicker({ periods, value, onChange }: PeriodPickerProps) {
         statusBarTranslucent
         navigationBarTranslucent
         onRequestClose={() => setMenu(null)}>
-        <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
+        <Pressable accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
         {menu ? (
           <View
             style={[
@@ -62,7 +64,7 @@ export function PeriodPicker({ periods, value, onChange }: PeriodPickerProps) {
                   (pressed || period.key === value) && { backgroundColor: theme.primarySoft },
                 ]}>
                 <Text style={[styles.optionText, { color: period.key === value ? theme.primary : theme.text }]}>
-                  {period.label}
+                  {t(period.labelKey)}
                 </Text>
               </Pressable>
             ))}

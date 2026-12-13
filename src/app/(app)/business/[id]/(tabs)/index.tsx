@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { use, useCallback, useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { greeting, HeroButton, SectionTitle, TileGrid, type Tile } from '@/components/dashboard-parts';
+import { greetingKey, HeroButton, SectionTitle, TileGrid, type Tile } from '@/components/dashboard-parts';
 import { PgHome } from '@/components/pg/pg-home';
 import { SubscriptionBanner } from '@/components/subscription-banner';
 import { TabHeader, TabsContext } from '@/components/tab-header';
@@ -19,6 +19,7 @@ import { useWideLayout } from '@/hooks/use-wide-layout';
 import { api } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { type MemberFilterKey } from '@/lib/member-filters';
 import { isPg } from '@/lib/pg';
 import { useSession } from '@/lib/session';
@@ -30,6 +31,7 @@ export default function DashboardScreen() {
 
 function GymDashboard() {
   const theme = useTheme();
+  const t = useT();
   const { admin } = useSession();
   const { account } = useBusiness();
   const { setUnread } = use(TabsContext);
@@ -59,19 +61,19 @@ function GymDashboard() {
 
   const { members, collections } = stats;
   const overview: Tile[] = [
-    { label: 'Active Members', value: members.live, icon: 'userGroup', tone: 'success', href: membersHref('live') },
-    { label: 'Total Members', value: members.all, icon: 'person', tone: 'primary', href: membersHref('all') },
-    { label: 'Expired', value: members.expired, icon: 'clock', tone: 'danger', href: membersHref('expired') },
+    { label: t('home.active_members'), value: members.live, icon: 'userGroup', tone: 'success', href: membersHref('live') },
+    { label: t('home.total_members'), value: members.all, icon: 'person', tone: 'primary', href: membersHref('all') },
+    { label: t('home.expired'), value: members.expired, icon: 'clock', tone: 'danger', href: membersHref('expired') },
     {
-      label: 'Checked In Today',
+      label: t('home.checked_in_today'),
       value: stats.checked_in_today,
       icon: 'checkCircle',
       tone: 'success',
       href: { pathname: '/business/[id]/attendance', params },
     },
-    { label: 'Inactive', value: members.inactive, icon: 'close', tone: 'accent', href: membersHref('inactive') },
+    { label: t('home.inactive'), value: members.inactive, icon: 'close', tone: 'accent', href: membersHref('inactive') },
     {
-      label: 'Membership Plans',
+      label: t('home.membership_plans'),
       value: stats.plans,
       icon: 'document',
       tone: 'accent',
@@ -79,21 +81,21 @@ function GymDashboard() {
     },
   ];
   const money: Tile[] = [
-    { label: 'Today', value: formatMoney(collections.today_collection), icon: 'rupee', tone: 'success', href: insightsHref },
-    { label: 'This Month', value: formatMoney(collections.month_collection), icon: 'report', tone: 'primary', href: insightsHref },
+    { label: t('common.today'), value: formatMoney(collections.today_collection), icon: 'rupee', tone: 'success', href: insightsHref },
+    { label: t('home.this_month'), value: formatMoney(collections.month_collection), icon: 'report', tone: 'primary', href: insightsHref },
     {
-      label: 'Outstanding Dues',
+      label: t('home.outstanding_dues'),
       value: formatMoney(collections.outstanding_dues),
       icon: 'card',
       tone: 'danger',
       href: membersHref('dues'),
     },
-    { label: 'Dues Pending', value: members.dues, icon: 'pieChart', tone: 'accent', href: membersHref('dues') },
+    { label: t('home.dues_pending'), value: members.dues, icon: 'pieChart', tone: 'accent', href: membersHref('dues') },
   ];
   const expiring: { label: string; value: number; filter: MemberFilterKey }[] = [
-    { label: '0 – 3 days', value: members.expiring3, filter: 'expiring3' },
-    { label: '4 – 7 days', value: members.expiring7, filter: 'expiring7' },
-    { label: '8 – 15 days', value: members.expiring15, filter: 'expiring15' },
+    { label: t('home.expiring_0_3'), value: members.expiring3, filter: 'expiring3' },
+    { label: t('home.expiring_4_7'), value: members.expiring7, filter: 'expiring7' },
+    { label: t('home.expiring_8_15'), value: members.expiring15, filter: 'expiring15' },
   ];
 
   return (
@@ -102,7 +104,7 @@ function GymDashboard() {
       <Screen onRefresh={refresh} refreshing={refreshing} maxWidth={wide ? PageWidth.desktop : PageWidth.phone}>
         <View>
           <Text style={[styles.greeting, { color: theme.text }]}>
-            {greeting()}, {admin?.full_name.split(' ')[0]}
+            {t(greetingKey(), { name: admin?.full_name.split(' ')[0] ?? '' })}
           </Text>
           <Text style={[styles.date, { color: theme.textSecondary }]}>
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
@@ -116,19 +118,19 @@ function GymDashboard() {
           <View style={styles.heroArt}>
             <Icon name="dumbbell" color="rgba(255,255,255,0.28)" size={130} />
           </View>
-          <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>Build a stronger community</Text>
+          <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>{t('home.gym_hero_title')}</Text>
           <Text style={[styles.heroText, { color: theme.onPrimary }]}>
-            Add members, track attendance and grow together.
+            {t('home.gym_hero_text')}
           </Text>
           <View style={styles.heroActions}>
             <HeroButton
-              title="Add Member"
+              title={t('home.add_member')}
               icon="personAdd"
               solid
               onPress={() => router.push({ pathname: '/business/[id]/members/new', params })}
             />
             <HeroButton
-              title="Attendance"
+              title={t('home.attendance')}
               icon="calendar"
               onPress={() => router.push({ pathname: '/business/[id]/attendance/mark', params })}
             />
@@ -137,16 +139,16 @@ function GymDashboard() {
 
         {error ? <ErrorBanner message={error} /> : null}
 
-        <SectionTitle title="Overview" href={membersHref('all')} />
+        <SectionTitle title={t('home.overview')} href={membersHref('all')} />
         <TileGrid tiles={overview} columns={wide ? 3 : 2} />
 
-        <SectionTitle title="Expiring soon" href={membersHref('expiring3')} />
+        <SectionTitle title={t('home.expiring_soon')} href={membersHref('expiring3')} />
         <View style={[styles.expiring, { backgroundColor: theme.warningSoft }]}>
           {expiring.map((item, i) => (
             <Pressable
               key={item.filter}
               accessibilityRole="button"
-              accessibilityLabel={`Expiring in ${item.label}: ${item.value}`}
+              accessibilityLabel={t('home.expiring_label', { range: item.label, count: item.value })}
               onPress={() => router.navigate(membersHref(item.filter))}
               style={({ pressed }) => [
                 styles.expiringItem,
@@ -164,7 +166,7 @@ function GymDashboard() {
           ))}
         </View>
 
-        <SectionTitle title="Collections" href={insightsHref} />
+        <SectionTitle title={t('home.collections')} href={insightsHref} />
         <TileGrid tiles={money} columns={wide ? 4 : 2} />
       </Screen>
     </>
