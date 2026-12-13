@@ -12,7 +12,8 @@ import { Spacing } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, type MembershipPlan, type MembershipPlanInput } from '@/lib/api';
-import { formatDuration, formatMoney } from '@/lib/format';
+import { durationUnitName, formatDuration, formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { FieldError } from '@/components/ui/field-error';
 
 const fetchDurationTypes = () => api.durationTypes().then(({ results }) => results);
@@ -26,6 +27,7 @@ type PlanFormProps = {
 
 export function PlanForm({ plan, onSubmit }: PlanFormProps) {
   const theme = useTheme();
+  const t = useT();
   const { data: durationTypes, error: loadError, retry } = useResource(fetchDurationTypes);
 
   const [name, setName] = useState(plan?.name ?? '');
@@ -49,10 +51,10 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
 
   async function submit() {
     const nextErrors: Record<string, string> = {};
-    if (!name.trim()) nextErrors.name = 'Enter a plan name.';
-    if (amount.trim() === '' || !(Number(amount) >= 0)) nextErrors.amount = 'Enter the plan price.';
-    if (!/^\d+$/.test(durationValue) || Number(durationValue) < 1) nextErrors.duration_value = 'Enter at least 1.';
-    if (!selectedType) nextErrors.duration_type_id = 'Choose a duration.';
+    if (!name.trim()) nextErrors.name = t('plans.name_required');
+    if (amount.trim() === '' || !(Number(amount) >= 0)) nextErrors.amount = t('plans.price_required');
+    if (!/^\d+$/.test(durationValue) || Number(durationValue) < 1) nextErrors.duration_value = t('plans.duration_min');
+    if (!selectedType) nextErrors.duration_type_id = t('plans.duration_required');
 
     setErrors(nextErrors);
     setFormError('');
@@ -79,19 +81,19 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
 
   const preview =
     selectedType && Number(durationValue) >= 1 && amount
-      ? `${formatDuration(Number(durationValue), selectedType)} for ${formatMoney(amount || 0)}`
+      ? t('plans.preview', { duration: formatDuration(Number(durationValue), selectedType), amount: formatMoney(amount || 0) })
       : null;
 
   return (
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
 
-      <Card title="Plan Details" subtitle={preview ?? 'Members choose from these plans when they join.'}>
+      <Card title={t('plans.details')} subtitle={preview ?? t('plans.details_hint')}>
         <TextField
-          label="Plan Name"
+          label={t('plans.name_label')}
           required
           icon="badge"
-          placeholder="e.g. Monthly Gym"
+          placeholder={t('plans.name_placeholder')}
           autoCapitalize="words"
           value={name}
           onChangeText={(text) => {
@@ -101,7 +103,7 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
           error={errors.name}
         />
         <TextField
-          label="Amount (₹)"
+          label={t('plans.amount_label')}
           required
           icon="money"
           placeholder="0"
@@ -115,18 +117,18 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
         />
 
         <View style={styles.durationHeader}>
-          <Text style={[styles.label, { color: theme.text }]}>Plan Duration</Text>
+          <Text style={[styles.label, { color: theme.text }]}>{t('plans.duration_type')}</Text>
         </View>
         <View style={styles.chips}>
           {durationTypes.map((type) => (
             <View key={type.id} style={styles.chip}>
-              <Chip label={type.name} selected={type.id === selectedType?.id} onPress={() => setDurationTypeId(type.id)} />
+              <Chip label={durationUnitName(type)} selected={type.id === selectedType?.id} onPress={() => setDurationTypeId(type.id)} />
             </View>
           ))}
         </View>
         <FieldError message={errors.duration_type_id} />
         <TextField
-          label={`Duration (${selectedType?.name ?? 'units'})`}
+          label={t('plans.duration_value', { unit: selectedType ? durationUnitName(selectedType) : t('plans.units') })}
           required
           icon="hourglass"
           keyboardType="number-pad"
@@ -140,9 +142,9 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
         />
 
         <TextField
-          label="Description"
+          label={t('plans.description')}
           icon="document"
-          placeholder="What's included (optional)"
+          placeholder={t('plans.description_placeholder')}
           multiline
           value={description}
           onChangeText={setDescription}
@@ -152,9 +154,9 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
         {plan ? (
           <View style={styles.switchRow}>
             <View style={styles.flex}>
-              <Text style={[styles.label, { color: theme.text }]}>Active</Text>
+              <Text style={[styles.label, { color: theme.text }]}>{t('plans.active')}</Text>
               <Text style={[styles.switchHint, { color: theme.textSecondary }]}>
-                Inactive plans can&apos;t be chosen for new members.
+                {t('plans.inactive_hint')}
               </Text>
             </View>
             <Switch
@@ -167,7 +169,7 @@ export function PlanForm({ plan, onSubmit }: PlanFormProps) {
         ) : null}
       </Card>
 
-      <Button title={plan ? 'Save Changes' : 'Submit'} loading={submitting} onPress={submit} />
+      <Button title={plan ? t('plans.save_changes') : t('plans.submit')} loading={submitting} onPress={submit} />
     </Screen>
   );
 }

@@ -16,10 +16,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, type MembershipPlan } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatDuration, formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 const PLAN_ICONS: IconName[] = ['dumbbell', 'crown', 'calendar', 'trophy'];
 
 export default function PlansScreen() {
+  const t = useT();
   const { account } = useBusiness();
   const params = { id: account.id };
   const [search, setSearch] = useState('');
@@ -47,7 +49,7 @@ export default function PlansScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label="Add plan" filled onPress={addPlan} /> }} />
+      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label={t('plans.add_plan_label')} filled onPress={addPlan} /> }} />
       {!plans ? (
         <LoadingState error={error} onRetry={retry} />
       ) : (
@@ -56,17 +58,17 @@ export default function PlansScreen() {
           {plans.length === 0 ? (
             <EmptyState
               icon="plans"
-              title="No plans yet"
-              message="Create your first membership plan. You'll need one to add members."
-              action={<Button title="Add Plan" icon="add" onPress={addPlan} />}
+              title={t('plans.empty_title')}
+              message={t('plans.empty_message')}
+              action={<Button title={t('plans.add_button')} icon="add" onPress={addPlan} />}
             />
           ) : (
             <>
               <TextField
-                label="Search plans"
+                label={t('plans.search_label')}
                 hideLabel
                 icon="search"
-                placeholder="Search membership plans..."
+                placeholder={t('plans.search_placeholder')}
                 value={search}
                 onChangeText={setSearch}
               />
@@ -98,6 +100,7 @@ type PlanCardProps = {
 
 function PlanCard({ plan, icon, onToggle, onPress }: PlanCardProps) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <Pressable
@@ -124,14 +127,14 @@ function PlanCard({ plan, icon, onToggle, onPress }: PlanCardProps) {
       <View style={styles.side}>
         <View style={styles.status}>
           <Text style={[styles.statusText, { color: plan.is_active ? theme.success : theme.textSecondary }]}>
-            {plan.is_active ? 'Active' : 'Inactive'}
+            {plan.is_active ? t('plans.active') : t('plans.inactive')}
           </Text>
           <Switch
             value={plan.is_active}
             onValueChange={onToggle}
             trackColor={{ true: theme.success, false: theme.border }}
               thumbColor={theme.onPrimary}
-            accessibilityLabel={`${plan.name} active`}
+            accessibilityLabel={t('plans.active_switch', { name: plan.name })}
           />
         </View>
         <Icon name="chevronRight" color={theme.textSecondary} size={20} />

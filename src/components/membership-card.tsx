@@ -13,6 +13,7 @@ import { useBusiness } from '@/lib/business';
 import { confirm } from '@/lib/confirm';
 import { daysBetween, daysUntil, formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { AUTO_INACTIVE_NOTE } from '@/lib/member-filters';
 
 export type PlanMode = 'renew' | 'change' | 'early' | 'extend' | 'edit';
@@ -26,6 +27,7 @@ const FUTURE_PLAN_DAYS = 7;
  */
 export function MembershipCard({ member, onChange }: { member: Member; onChange: (member: Member) => void }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const [cancelling, setCancelling] = useState(false);
   const [reactivating, setReactivating] = useState(false);
@@ -61,11 +63,11 @@ export function MembershipCard({ member, onChange }: { member: Member; onChange:
   async function cancelNext() {
     if (!next) return;
     const paid = Number(next.amount_paid);
+    const words = { plan: next.membership_plan.name, date: formatDate(next.start_date), amount: formatMoney(paid) };
     const ok = await confirm(
-      'Cancel future plan?',
-      `${next.membership_plan.name} from ${formatDate(next.start_date)} will be removed.` +
-        (paid > 0 ? ` The ${formatMoney(paid)} paid for it will be deleted too (e.g. if you refunded it).` : ''),
-      'Cancel Plan',
+      t('plans.cancel_future_title'),
+      t(paid > 0 ? 'plans.cancel_future_message_paid' : 'plans.cancel_future_message', words),
+      t('plans.cancel_plan_button'),
     );
     if (!ok) return;
     setCancelling(true);
@@ -82,40 +84,40 @@ export function MembershipCard({ member, onChange }: { member: Member; onChange:
 
   // The buttons for where the member stands; laid out two per row.
   const actions: ActionProps[] = [];
-  if (canAddFuture) actions.push({ title: 'Add Future Plan', icon: 'renew', primary: true, onPress: () => open('early') });
+  if (canAddFuture) actions.push({ title: t('plans.title_early'), icon: 'renew', primary: true, onPress: () => open('early') });
   if (running) {
     actions.push(
-      { title: 'Change Plan', icon: 'swap', primary: !canAddFuture, onPress: () => open('change') },
-      { title: 'Extend', icon: 'calendar', onPress: () => open('extend') },
+      { title: t('plans.title_change'), icon: 'swap', primary: !canAddFuture, onPress: () => open('change') },
+      { title: t('plans.action_extend'), icon: 'calendar', onPress: () => open('extend') },
     );
   } else if (canReactivate) {
-    actions.push({ title: 'Reactivate', icon: 'check', primary: true, loading: reactivating, onPress: reactivate });
+    actions.push({ title: t('plans.action_reactivate'), icon: 'check', primary: true, loading: reactivating, onPress: reactivate });
   } else {
     actions.push({
-      title: member.status === 'inactive' ? 'Renew & Reactivate' : 'Renew',
+      title: member.status === 'inactive' ? t('plans.action_renew_reactivate') : t('plans.action_renew'),
       icon: 'renew',
       primary: true,
       onPress: () => open('renew'),
     });
   }
-  if (membership) actions.push({ title: 'Edit', icon: 'edit', onPress: () => open('edit') });
+  if (membership) actions.push({ title: t('common.edit'), icon: 'edit', onPress: () => open('edit') });
 
   return (
     <>
       <Card>
         {membership ? (
-          <PlanSummary membership={membership} label="Membership Plan" status={member.status} />
+          <PlanSummary membership={membership} label={t('plans.membership_plan')} status={member.status} />
         ) : (
-          <Text style={[styles.note, { color: theme.textSecondary }]}>No plan yet.</Text>
+          <Text style={[styles.note, { color: theme.textSecondary }]}>{t('plans.no_plan')}</Text>
         )}
 
         {next ? (
           <View style={[styles.next, { borderColor: theme.border }]}>
-            <PlanSummary membership={next} label="Future Plan" />
+            <PlanSummary membership={next} label={t('plans.future_plan')} />
             <View style={styles.row}>
-              <Button title="Edit" icon="edit" variant="secondary" style={styles.flex} onPress={() => open('edit', 'next')} />
+              <Button title={t('common.edit')} icon="edit" variant="secondary" style={styles.flex} onPress={() => open('edit', 'next')} />
               <Button
-                title="Cancel"
+                title={t('common.cancel')}
                 icon="close"
                 variant="danger"
                 style={styles.flex}
@@ -132,8 +134,9 @@ export function MembershipCard({ member, onChange }: { member: Member; onChange:
         ) : null}
         {canAddFuture ? (
           <Text style={[styles.note, { color: theme.textSecondary }]}>
-            {daysLeft === 0 ? 'Plan ends today.' : `Plan ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`} You can
-            add their next plan now.
+            {daysLeft === 0
+              ? t('plans.ends_today_add_next')
+              : t(daysLeft === 1 ? 'plans.ends_in_add_next_one' : 'plans.ends_in_add_next_other', { count: daysLeft })}
           </Text>
         ) : null}
       </Card>
@@ -170,11 +173,19 @@ function pairs<T>(items: T[]): T[][] {
 /** A plan's name, dates, dues and (while it runs) how much of it is left. */
 function PlanSummary({ membership, label, status }: { membership: Membership; label: string; status?: Member['status'] }) {
   const theme = useTheme();
+  const t = useT();
   const balance = Number(membership.balance);
   const total = daysBetween(membership.start_date, membership.end_date) + 1;
   const left = Math.min(total, daysUntil(membership.end_date));
   const started = daysUntil(membership.start_date) <= 0;
-  const statusLabel = status === 'live' ? 'Active' : status === 'upcoming' ? 'Upcoming' : status === 'expired' ? 'Expired' : null;
+  const statusKey =
+    status === 'live'
+      ? 'plans.active'
+      : status === 'upcoming'
+        ? 'plans.status_upcoming'
+        : status === 'expired'
+          ? 'plans.status_expired'
+          : null;
 
   return (
     <View style={styles.plan}>
@@ -187,23 +198,23 @@ function PlanSummary({ membership, label, status }: { membership: Membership; la
             {formatDate(membership.start_date)} – {formatDate(membership.end_date)}
           </Text>
         </View>
-        {statusLabel ? (
+        {statusKey ? (
           <View style={[styles.tag, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.tagText, { color: theme.primary }]}>{statusLabel}</Text>
+            <Text style={[styles.tagText, { color: theme.primary }]}>{t(statusKey)}</Text>
           </View>
         ) : null}
       </View>
 
       <View style={[styles.duesRow, { borderColor: theme.border }]}>
-        <Amount label="Payable" value={formatMoney(membership.net_payable)} color={theme.text} />
+        <Amount label={t('plans.payable')} value={formatMoney(membership.net_payable)} color={theme.text} />
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <Amount label="Paid" value={formatMoney(membership.amount_paid)} color={theme.success} />
+        <Amount label={t('plans.paid')} value={formatMoney(membership.amount_paid)} color={theme.success} />
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <Amount label="Balance" value={formatMoney(membership.balance)} color={balance > 0 ? theme.danger : theme.text} />
+        <Amount label={t('plans.balance')} value={formatMoney(membership.balance)} color={balance > 0 ? theme.danger : theme.text} />
       </View>
       {Number(membership.discount) > 0 ? (
         <Text style={[styles.note, { color: theme.textSecondary }]}>
-          Includes {formatMoney(membership.discount)} discount on {formatMoney(membership.amount)}.
+          {t('plans.includes_discount', { discount: formatMoney(membership.discount), amount: formatMoney(membership.amount) })}
         </Text>
       ) : null}
 
@@ -211,7 +222,7 @@ function PlanSummary({ membership, label, status }: { membership: Membership; la
         <View style={styles.progress}>
           <View style={styles.progressLabels}>
             <Text style={[styles.progressText, { color: theme.text }]}>
-              {left === 0 ? 'Ends today' : `${left} day${left === 1 ? '' : 's'} remaining`}
+              {left === 0 ? t('plans.ends_today') : t(left === 1 ? 'plans.days_remaining_one' : 'plans.days_remaining_other', { count: left })}
             </Text>
             <Text style={[styles.progressPercent, { color: theme.textSecondary }]}>
               {Math.round((left / total) * 100)}%

@@ -18,11 +18,13 @@ import { api, ApiError, type Member } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { addDays, daysUntil, formatLongDate, isValidISODate, toISODate } from '@/lib/dates';
 import { memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 const MAX_PAST_DAYS = 30;
 
 export default function MarkAttendanceScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const params = useLocalSearchParams<{ memberId?: string }>();
 
@@ -49,10 +51,10 @@ export default function MarkAttendanceScreen() {
 
   async function submit() {
     const nextErrors: typeof errors = {};
-    if (!member) nextErrors.member = 'Select a member.';
-    if (!isValidISODate(date)) nextErrors.date = 'Choose a date.';
-    else if (date > today) nextErrors.date = "Attendance can't be marked for a future date.";
-    else if (-daysUntil(date) > MAX_PAST_DAYS) nextErrors.date = `Only the last ${MAX_PAST_DAYS} days can be marked.`;
+    if (!member) nextErrors.member = t('attendance.select_member');
+    if (!isValidISODate(date)) nextErrors.date = t('attendance.choose_date');
+    else if (date > today) nextErrors.date = t('attendance.future_date');
+    else if (-daysUntil(date) > MAX_PAST_DAYS) nextErrors.date = t('attendance.past_limit', { count: MAX_PAST_DAYS });
     setErrors(nextErrors);
     setFormError('');
     if (!member || Object.keys(nextErrors).length > 0) return;
@@ -80,40 +82,40 @@ export default function MarkAttendanceScreen() {
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
 
-      <Card title="Attendance details">
+      <Card title={t('attendance.details')}>
         <SelectField
-          label="Member name"
+          label={t('attendance.member_name')}
           icon="search"
-          placeholder="Select member"
+          placeholder={t('attendance.member_placeholder')}
           value={member ? `${memberName(member)} (#${member.member_code})` : undefined}
           error={errors.member}
           onPress={() => setPickerOpen(true)}
         />
         {status ? (
           <View style={styles.status}>
-            <Text style={[styles.label, { color: theme.text }]}>Status</Text>
+            <Text style={[styles.label, { color: theme.text }]}>{t('attendance.status')}</Text>
             <StatusPill {...status} />
           </View>
         ) : null}
 
         {status && status.tone === 'danger' ? (
           <Text style={[styles.note, { color: theme.danger }]}>
-            This membership has expired. You can still mark attendance, but consider renewing it.
+            {t('attendance.expired_note')}
           </Text>
         ) : null}
 
         <View style={styles.dates}>
-          <Text style={[styles.label, { color: theme.text }]}>Attendance date</Text>
+          <Text style={[styles.label, { color: theme.text }]}>{t('attendance.date_label')}</Text>
           <View style={styles.chips}>
             <View style={styles.flex}>
-              <Chip label="Today" selected={date === today} onPress={() => pickDate(today)} />
+              <Chip label={t('common.today')} selected={date === today} onPress={() => pickDate(today)} />
             </View>
             <View style={styles.flex}>
-              <Chip label="Yesterday" selected={date === yesterday} onPress={() => pickDate(yesterday)} />
+              <Chip label={t('common.yesterday')} selected={date === yesterday} onPress={() => pickDate(yesterday)} />
             </View>
           </View>
           <DateField
-            label="Or pick a date"
+            label={t('attendance.pick_date')}
             value={date}
             onChange={pickDate}
             error={errors.date}
@@ -127,12 +129,12 @@ export default function MarkAttendanceScreen() {
         <View style={styles.infoRow}>
           <Icon name="info" color={theme.textSecondary} size={16} />
           <Text style={[styles.note, styles.flex, { color: theme.textSecondary }]}>
-            Past attendance can be marked for the last {MAX_PAST_DAYS} days only.
+            {t('attendance.past_info', { count: MAX_PAST_DAYS })}
           </Text>
         </View>
       </Card>
 
-      <Button title="Mark Attendance" icon="check" loading={submitting} onPress={submit} />
+      <Button title={t('attendance.mark_button')} icon="check" loading={submitting} onPress={submit} />
 
       <MemberPicker
         visible={pickerOpen}

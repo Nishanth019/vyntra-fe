@@ -17,10 +17,12 @@ import { api, ApiError, type Member } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { isValidISODate, toISODate } from '@/lib/dates';
 import { formatMoney, initials, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { paymentAmountError } from '@/lib/payments';
 
 export default function RecordPaymentScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const params = useLocalSearchParams<{ memberId?: string }>();
 
@@ -52,14 +54,14 @@ export default function RecordPaymentScreen() {
 
   async function submit() {
     const nextErrors: typeof errors = {};
-    if (!member) nextErrors.member = 'Select a member.';
+    if (!member) nextErrors.member = t('payments.select_member');
     // Like the server: the current plan first, then (once it's paid up) a waiting future plan.
     const current = member?.membership ? Number(member.membership.balance) : 0;
     const due = current > 0 ? current : Number(member?.next_membership?.balance ?? 0);
-    const amountError = member?.membership ? paymentAmountError(amount, due) : Number(amount) > 0 ? '' : 'Enter the amount received.';
+    const amountError = member?.membership ? paymentAmountError(amount, due) : Number(amount) > 0 ? '' : t('payments.amount_required');
     if (amountError) nextErrors.amount = amountError;
-    if (!isValidISODate(date)) nextErrors.date = 'Choose the payment date.';
-    else if (date > today) nextErrors.date = "Payment date can't be in the future.";
+    if (!isValidISODate(date)) nextErrors.date = t('payments.date_required');
+    else if (date > today) nextErrors.date = t('payments.date_future');
     setErrors(nextErrors);
     setFormError('');
     if (!member || Object.keys(nextErrors).length > 0) return;
@@ -105,12 +107,12 @@ export default function RecordPaymentScreen() {
                 {memberName(member)}
               </Text>
               <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={2}>
-                Plan: <Text style={{ color: theme.text }}>{membership?.membership_plan.name ?? '—'}</Text>
+                {t('payments.plan_prefix')} <Text style={{ color: theme.text }}>{membership?.membership_plan.name ?? '—'}</Text>
               </Text>
-              <Text style={[styles.meta, { color: theme.textSecondary }]}>Member ID: #{member.member_code}</Text>
+              <Text style={[styles.meta, { color: theme.textSecondary }]}>{t('payments.member_code', { code: member.member_code })}</Text>
             </View>
             <View style={[styles.balance, { borderColor: theme.border }]}>
-              <Text style={[styles.meta, { color: theme.textSecondary }]}>Balance Due</Text>
+              <Text style={[styles.meta, { color: theme.textSecondary }]}>{t('payments.balance_due')}</Text>
               <Text style={[styles.balanceValue, { color: balance > 0 ? theme.danger : theme.success }]}>
                 {formatMoney(balance)}
               </Text>
@@ -118,7 +120,7 @@ export default function RecordPaymentScreen() {
           </View>
           <View style={[styles.badge, { backgroundColor: balance > 0 ? theme.dangerSoft : theme.successSoft }]}>
             <Text style={[styles.badgeText, { color: balance > 0 ? theme.danger : theme.success }]}>
-              {balance > 0 ? `${formatMoney(balance)} pending on the current plan` : 'All payments up to date'}
+              {balance > 0 ? t('payments.pending_current', { amount: formatMoney(balance) }) : t('payments.all_paid')}
             </Text>
           </View>
         </Card>
@@ -126,15 +128,15 @@ export default function RecordPaymentScreen() {
 
       <Card>
         <SelectField
-          label="Member"
+          label={t('payments.member_label')}
           icon="search"
-          placeholder="Select member"
+          placeholder={t('payments.member_placeholder')}
           value={member ? `${memberName(member)} (#${member.member_code})` : undefined}
           error={errors.member}
           onPress={() => setPickerOpen(true)}
         />
         <TextField
-          label="Amount Received (₹)"
+          label={t('payments.amount_received')}
           icon="rupee"
           placeholder="0"
           keyboardType="decimal-pad"
@@ -147,7 +149,7 @@ export default function RecordPaymentScreen() {
         />
         <PaymentMethodPicker value={method} onChange={setMethod} />
         <DateField
-          label="Payment Date"
+          label={t('payments.payment_date')}
           value={date}
           onChange={(value) => {
             setDate(value);
@@ -157,16 +159,16 @@ export default function RecordPaymentScreen() {
           maximumDate={new Date()}
         />
         <TextField
-          label="Transaction Reference (Optional)"
+          label={t('payments.reference_optional')}
           icon="document"
-          placeholder="e.g. UPI ID, cheque no., transaction ID"
+          placeholder={t('payments.reference_placeholder')}
           autoCapitalize="characters"
           value={reference}
           onChangeText={setReference}
         />
         <TextField
-          label="Notes (Optional)"
-          placeholder="Add any notes here..."
+          label={t('payments.notes_optional')}
+          placeholder={t('payments.notes_placeholder')}
           multiline
           maxLength={200}
           value={notes}
@@ -174,7 +176,7 @@ export default function RecordPaymentScreen() {
         />
       </Card>
 
-      <Button title="Record Payment" icon="checkCircle" loading={submitting} onPress={submit} />
+      <Button title={t('payments.record_button')} icon="checkCircle" loading={submitting} onPress={submit} />
 
       <MemberPicker visible={pickerOpen} activeOnly onClose={() => setPickerOpen(false)} onSelect={applyMember} />
     </Screen>

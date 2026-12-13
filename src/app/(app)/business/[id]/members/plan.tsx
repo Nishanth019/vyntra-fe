@@ -22,15 +22,16 @@ import { useBusiness } from '@/lib/business';
 import { confirm } from '@/lib/confirm';
 import { addDays, daysUntil, formatDate, isValidISODate, parseISODate, toISODate } from '@/lib/dates';
 import { formatMoney, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { paymentAmountError } from '@/lib/payments';
 import { FieldError } from '@/components/ui/field-error';
 
 const TITLES: Record<PlanMode, string> = {
-  renew: 'Renew Membership',
-  change: 'Change Plan',
-  early: 'Add Future Plan',
-  extend: 'Extend / Freeze',
-  edit: 'Edit Membership',
+  renew: 'plans.title_renew',
+  change: 'plans.title_change',
+  early: 'plans.title_early',
+  extend: 'plans.title_extend',
+  edit: 'plans.title_edit',
 };
 
 const EXTEND_PRESETS = [7, 15, 30];
@@ -41,6 +42,7 @@ function isPlanMode(value: unknown): value is PlanMode {
 
 /** Renew, change plan, extend or correct a member's membership. */
 export default function MembershipPlanScreen() {
+  const t = useT();
   const { account } = useBusiness();
   // `target=next` edits the renewed-early next plan instead of the current one.
   const params = useLocalSearchParams<{ memberId: string; mode: string; target?: string }>();
@@ -57,7 +59,7 @@ export default function MembershipPlanScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: TITLES[mode] }} />
+      <Stack.Screen options={{ title: t(TITLES[mode]) }} />
       {mode === 'renew' || mode === 'change' || mode === 'early' ? (
         <NewPlanForm mode={mode} member={data.member} plans={data.plans} />
       ) : (
@@ -73,6 +75,7 @@ const ACTIONS = { renew: 'renew', change: 'change_plan', early: 'renew_early' } 
 
 function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Member; plans: MembershipPlan[] }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
 
   const currentPlanId = member.membership?.membership_plan.id ?? null;
@@ -98,14 +101,14 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
 
   async function save() {
     const next: Record<string, string> = {};
-    if (!plan) next.membership_plan_id = 'Choose a plan.';
-    if (!isValidISODate(startDate)) next.start_date = 'Choose a start date.';
+    if (!plan) next.membership_plan_id = t('plans.choose_plan');
+    if (!isValidISODate(startDate)) next.start_date = t('plans.choose_start');
     else if (mode === 'early' && startDate < toISODate(earliestNext)) {
-      next.start_date = `Must be on or after ${formatDate(toISODate(earliestNext))}.`;
+      next.start_date = t('plans.start_on_or_after', { date: formatDate(toISODate(earliestNext)) });
     } else if (mode === 'change' && (startDate < changeFrom || startDate > changeTo)) {
-      next.start_date = `Pick a date from ${formatDate(changeFrom)} to ${formatDate(changeTo)}.`;
+      next.start_date = t('plans.start_between', { from: formatDate(changeFrom), to: formatDate(changeTo) });
     }
-    if (discount && plan && Number(discount) > Number(plan.amount)) next.discount = "Discount can't exceed the plan amount.";
+    if (discount && plan && Number(discount) > Number(plan.amount)) next.discount = t('plans.discount_too_big');
     const amount = Number(payment.amount);
     const amountError = recordPayment && plan ? paymentAmountError(payment.amount, payable) : '';
     if (amountError) next.payment_amount = amountError;
@@ -114,10 +117,13 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
 
     if (mode === 'change' && member.membership) {
       const ok = await confirm(
-        'Replace the current plan?',
-        `${member.membership.membership_plan.name} will be removed with its payments, so they no longer count in collections or dues. ` +
-          `${plan.name} from ${formatDate(startDate)} becomes the current plan.`,
-        'Replace Plan',
+        t('plans.replace_title'),
+        t('plans.replace_message', {
+          current: member.membership.membership_plan.name,
+          plan: plan.name,
+          date: formatDate(startDate),
+        }),
+        t('plans.replace_button'),
       );
       if (!ok) return;
     }
@@ -159,10 +165,10 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
         title={memberName(member)}
         subtitle={
           mode === 'renew'
-            ? 'Rejoining: pick their new plan. Earlier plans stay in their history.'
+            ? t('plans.renew_subtitle')
             : mode === 'early'
-              ? 'Add their next plan (same or different). It starts after the current plan ends; until then only the current plan counts for dues.'
-              : 'Replaces the current plan with a new one. The current plan is closed, and its payments and dues no longer count.'
+              ? t('plans.early_subtitle')
+              : t('plans.change_subtitle')
         }>
         <PlanOptions plans={plans} value={planId} onChange={setPlanId} />
         <FieldError message={errors.membership_plan_id} />
@@ -171,15 +177,16 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
           <View style={[styles.info, { backgroundColor: theme.primarySoft }]}>
             <Icon name="info" color={theme.primary} size={18} />
             <Text style={[styles.infoText, { color: theme.primary }]}>
-              {currentStart <= todayISO
-                ? `Start date can be any day between the current plan's start date (${formatDate(currentStart)}) and today (${formatDate(todayISO)}).`
-                : `Start date can be any day between today (${formatDate(todayISO)}) and the current plan's start date (${formatDate(currentStart)}).`}{' '}
-              To start after the current plan ends, use Add Future Plan.
+              {t(currentStart <= todayISO ? 'plans.change_info_past' : 'plans.change_info_future', {
+                start: formatDate(currentStart),
+                today: formatDate(todayISO),
+              })}{' '}
+              {t('plans.change_info_use_future')}
             </Text>
           </View>
         ) : null}
         <DateField
-          label="Start Date"
+          label={t('plans.start_date')}
           required
           value={startDate}
           onChange={setStartDate}
@@ -188,41 +195,41 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
           maximumDate={mode === 'change' ? parseISODate(changeTo) : undefined}
           note={
             mode === 'early' && member.membership
-                ? `Current plan ends ${formatDate(member.membership.end_date)}. Pick that next day or later.`
+                ? t('plans.current_ends_note', { date: formatDate(member.membership.end_date) })
                 : undefined
           }
         />
 
         <TextField
-          label="Discount (₹)"
+          label={t('plans.discount_label')}
           icon="money"
           placeholder="0"
           keyboardType="decimal-pad"
           value={discount}
           onChangeText={(text) => setDiscount(text.replace(/[^\d.]/g, ''))}
           error={errors.discount}
-          hint={plan ? ({ text: `Payable ${formatMoney(payable)}`, tone: 'muted' } as const) : undefined}
+          hint={plan ? ({ text: t('plans.payable_hint', { amount: formatMoney(payable) }), tone: 'muted' } as const) : undefined}
         />
       </Card>
 
       <Card
-        title="Payment"
-        subtitle={recordPayment ? undefined : 'Turn on to record money received now.'}
+        title={t('plans.payment_card')}
+        subtitle={recordPayment ? undefined : t('plans.payment_off_hint')}
         action={
           <Switch
             value={recordPayment}
             onValueChange={setRecordPayment}
             trackColor={{ true: theme.primary, false: theme.border }}
               thumbColor={theme.onPrimary}
-            accessibilityLabel="Record a payment"
+            accessibilityLabel={t('plans.record_payment_switch')}
           />
         }>
         {recordPayment ? (
           <>
             <TextField
-              label="Amount Received (₹)"
+              label={t('payments.amount_received')}
               icon="money"
-              placeholder={plan ? `Up to ${payable}` : 'Choose a plan first'}
+              placeholder={plan ? t('plans.amount_up_to', { amount: payable }) : t('plans.choose_plan_first')}
               keyboardType="decimal-pad"
               value={payment.amount}
               onChangeText={(text) => setPayment((current) => ({ ...current, amount: text.replace(/[^\d.]/g, '') }))}
@@ -233,9 +240,9 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
                 onChange={(method) => setPayment((current) => ({ ...current, method }))}
               />
             <TextField
-              label="Transaction Reference"
+              label={t('payments.reference')}
               icon="document"
-              placeholder="UPI / card reference (optional)"
+              placeholder={t('payments.reference_short_placeholder')}
               autoCapitalize="characters"
               value={payment.reference}
               onChangeText={(text) => setPayment((current) => ({ ...current, reference: text }))}
@@ -244,13 +251,14 @@ function NewPlanForm({ mode, member, plans }: { mode: NewPlanMode; member: Membe
         ) : null}
       </Card>
 
-      <Button title={TITLES[mode]} icon="renew" loading={saving} onPress={save} />
+      <Button title={t(TITLES[mode])} icon="renew" loading={saving} onPress={save} />
     </Screen>
   );
 }
 
 function AdjustForm({ mode, member, next }: { mode: 'extend' | 'edit'; member: Member; next: boolean }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const membership = (next ? member.next_membership : member.membership)!;
 
@@ -266,10 +274,10 @@ function AdjustForm({ mode, member, next }: { mode: 'extend' | 'edit'; member: M
 
   async function save() {
     const next: Record<string, string> = {};
-    if (mode === 'extend' && !(days >= 1 && days <= 365)) next.extend_days = 'Pick a new end date (up to a year later).';
-    if (mode === 'edit' && !isValidISODate(startDate)) next.start_date = 'Choose a start date.';
+    if (mode === 'extend' && !(days >= 1 && days <= 365)) next.extend_days = t('plans.extend_range');
+    if (mode === 'edit' && !isValidISODate(startDate)) next.start_date = t('plans.choose_start');
     if (mode === 'edit' && Number(discount || 0) > Number(membership.amount)) {
-      next.discount = "Discount can't exceed the plan amount.";
+      next.discount = t('plans.discount_too_big');
     }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -305,30 +313,39 @@ function AdjustForm({ mode, member, next }: { mode: 'extend' | 'edit'; member: M
         {mode === 'extend' ? (
           <>
             <Text style={[styles.note, { color: theme.textSecondary }]}>
-              Moves the end date later, e.g. when a member travels or is unwell.
+              {t('plans.extend_note')}
             </Text>
             <View style={styles.row}>
               {EXTEND_PRESETS.map((preset) => (
                 <View key={preset} style={styles.flex}>
-                  <Chip label={`+${preset} days`} selected={days === preset} onPress={() => setNewEnd(endPlus(preset))} />
+                  <Chip label={t('plans.plus_days', { count: preset })} selected={days === preset} onPress={() => setNewEnd(endPlus(preset))} />
                 </View>
               ))}
             </View>
             <DateField
-              label="New End Date"
+              label={t('plans.new_end_date')}
               required
               value={newEnd}
               onChange={setNewEnd}
               minimumDate={parseISODate(endPlus(1))}
               error={errors.extend_days}
-              note={days > 0 ? `Adds ${days} day${days === 1 ? '' : 's'} (ends ${formatDate(newEnd)}).` : undefined}
+              note={
+                days > 0
+                  ? t(days === 1 ? 'plans.adds_days_one' : 'plans.adds_days_other', { count: days, date: formatDate(newEnd) })
+                  : undefined
+              }
             />
-            <TextField label="Reason" placeholder="e.g. Travel, medical (optional)" value={reason} onChangeText={setReason} />
+            <TextField
+              label={t('plans.reason')}
+              placeholder={t('plans.reason_placeholder')}
+              value={reason}
+              onChangeText={setReason}
+            />
           </>
         ) : (
           <>
             <DateField
-              label="Start Date"
+              label={t('plans.start_date')}
               required
               value={startDate}
               onChange={setStartDate}
@@ -338,24 +355,24 @@ function AdjustForm({ mode, member, next }: { mode: 'extend' | 'edit'; member: M
               }
               note={
                 next && member.membership
-                  ? `After the current plan ends (${formatDate(member.membership.end_date)}). The end date follows the plan.`
-                  : 'The end date follows the plan.'
+                  ? t('plans.end_follows_after', { date: formatDate(member.membership.end_date) })
+                  : t('plans.end_follows')
               }
             />
             <TextField
-              label="Discount (₹)"
+              label={t('plans.discount_label')}
               icon="money"
               placeholder="0"
               keyboardType="decimal-pad"
               value={discount}
               onChangeText={(text) => setDiscount(text.replace(/[^\d.]/g, ''))}
               error={errors.discount}
-              hint={{ text: `on ${formatMoney(membership.amount)}`, tone: 'muted' }}
+              hint={{ text: t('plans.discount_on', { amount: formatMoney(membership.amount) }), tone: 'muted' }}
             />
           </>
         )}
       </Card>
-      <Button title="Save" icon="check" loading={saving} onPress={save} />
+      <Button title={t('common.save')} icon="check" loading={saving} onPress={save} />
     </Screen>
   );
 }
