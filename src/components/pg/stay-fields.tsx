@@ -15,7 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 import type { PgRoom, PgSettings, PgStayInput } from '@/lib/api';
 import { formatDate, indiaToday, isValidISODate, parseISODate, toISODate } from '@/lib/dates';
 import { formatMoney, moneyInput } from '@/lib/format';
-import { BILLING_CYCLES, ordinal } from '@/lib/pg';
+import { t, useT } from '@/lib/i18n';
+import { BILLING_CYCLES } from '@/lib/pg';
 
 export type StayValues = {
   bed: BedChoice | null;
@@ -60,20 +61,20 @@ const money = (text: string) => text.replace(/[^\d.]/g, '');
 
 export function validateStay(values: StayValues): StayErrors {
   const errors: StayErrors = {};
-  if (!values.bed) errors.bed = 'Choose a free bed.';
-  if (!(Number(values.rent) >= 0) || !values.rent.trim()) errors.rent = 'Enter the monthly rent.';
-  if (!isValidISODate(values.start_date)) errors.start_date = 'Choose the joining date.';
+  if (!values.bed) errors.bed = t('pg.error_choose_bed');
+  if (!(Number(values.rent) >= 0) || !values.rent.trim()) errors.rent = t('pg.error_rent');
+  if (!isValidISODate(values.start_date)) errors.start_date = t('pg.error_joining_date');
   const day = Number(values.due_day);
-  if (values.due_day && !(Number.isInteger(day) && day >= 1 && day <= 28)) errors.due_day = 'Use a day from 1 to 28.';
+  if (values.due_day && !(Number.isInteger(day) && day >= 1 && day <= 28)) errors.due_day = t('pg.error_due_day');
   if (Number(values.deposit_paid || 0) > Number(values.deposit_amount || 0)) {
-    errors.deposit_paid = "Can't be more than the deposit.";
+    errors.deposit_paid = t('pg.error_deposit_paid');
   }
   if (values.charges.some((charge) => !charge.description.trim() || !(Number(charge.amount) > 0))) {
-    errors.charges = 'Fill in each charge, or remove it.';
+    errors.charges = t('pg.error_charges');
   }
   const cycles = billCycles(values);
   if (cycles.length > 1 && !values.paid_until) {
-    errors.paid_until = 'Choose up to which month they have paid, or "Nothing paid".';
+    errors.paid_until = t('pg.error_paid_until');
   }
   return errors;
 }
@@ -171,6 +172,7 @@ type StayFieldsProps = {
 /** Bed, rent and dates, deposit and money received now: the stay part of adding a tenant. */
 export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps) {
   const theme = useTheme();
+  const t = useT();
   const [pickerOpen, setPickerOpen] = useState(false);
   const set = (patch: Partial<StayValues>) => onChange({ ...values, ...patch });
   const bill = firstBill(values);
@@ -185,20 +187,20 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
 
   return (
     <>
-      <Card title="Bed" subtitle="Which bed they take">
+      <Card title={t('pg.bed')} subtitle={t('pg.bed_note')}>
         <SelectField
-          label="Room & Bed"
+          label={t('pg.room_bed')}
           icon="bed"
-          placeholder="Choose a free bed"
-          value={values.bed ? `Room ${values.bed.room.room_number} · Bed ${values.bed.bed.label}` : undefined}
+          placeholder={t('pg.choose_free_bed')}
+          value={values.bed ? t('pg.bed_label', { room: values.bed.room.room_number, bed: values.bed.bed.label }) : undefined}
           error={errors.bed}
           onPress={() => setPickerOpen(true)}
         />
       </Card>
 
-      <Card title="Rent & Dates" subtitle="What they pay and when it falls due">
+      <Card title={t('pg.rent_dates')} subtitle={t('pg.rent_dates_note')}>
         <TextField
-          label="Monthly Rent (₹)"
+          label={t('pg.monthly_rent')}
           required
           icon="rupee"
           keyboardType="decimal-pad"
@@ -210,23 +212,23 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
         <View style={styles.chips}>
           {BILLING_CYCLES.map((cycle) => (
             <View key={cycle.months} style={styles.chip}>
-              <Chip label={cycle.label} selected={values.cycle === cycle.months} onPress={() => set({ cycle: cycle.months })} />
+              <Chip label={t(cycle.label)} selected={values.cycle === cycle.months} onPress={() => set({ cycle: cycle.months })} />
             </View>
           ))}
         </View>
         <DateField
-          label="Joining Date"
+          label={t('pg.joining_date')}
           required
           value={values.start_date}
           onChange={(start_date) => set({ start_date })}
           error={errors.start_date}
         />
         <TextField
-          label="Rent Due On (day of month)"
+          label={t('pg.rent_due_on')}
           icon="calendar"
           keyboardType="number-pad"
           maxLength={2}
-          placeholder={bill ? String(bill.dueDay) : 'Same day as joining'}
+          placeholder={bill ? String(bill.dueDay) : t('pg.same_day_as_joining')}
           value={values.due_day}
           onChangeText={(text) => set({ due_day: text.replace(/\D/g, '') })}
           error={errors.due_day}
@@ -234,9 +236,9 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
         {bill?.partial ? (
           <View style={styles.switchRow}>
             <View style={styles.flex}>
-              <Text style={[styles.label, { color: theme.text }]}>Charge only the days they stay</Text>
+              <Text style={[styles.label, { color: theme.text }]}>{t('pg.prorate_title')}</Text>
               <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                They join part way through: {bill.days} days to the next due date.
+                {t('pg.prorate_hint', { days: bill.days })}
               </Text>
             </View>
             <Switch
@@ -250,22 +252,27 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
         {bill ? (
           <View style={[styles.preview, { backgroundColor: theme.primarySoft }]}>
             <Text style={[styles.previewText, { color: theme.primary }]}>
-              First bill {formatMoney(bill.total)} for {formatDate(values.start_date)} – {formatDate(bill.end)}, then{' '}
-              {formatMoney(Number(values.rent) * values.cycle)} on the {ordinal(bill.dueDay)}
-              {values.cycle === 1 ? ' of every month' : ` every ${values.cycle} months`}.
+              {t(values.cycle === 1 ? 'pg.first_bill_monthly' : 'pg.first_bill_cycle', {
+                total: formatMoney(bill.total),
+                start: formatDate(values.start_date),
+                end: formatDate(bill.end),
+                rent: formatMoney(Number(values.rent) * values.cycle),
+                day: bill.dueDay,
+                months: values.cycle,
+              })}
             </Text>
           </View>
         ) : null}
       </Card>
 
       {cycles.length > 1 ? (
-        <Card title="Rent Already Paid" subtitle="They joined before you started using Manaze. Up to which month have they paid?">
+        <Card title={t('pg.already_paid')} subtitle={t('pg.already_paid_note')}>
           <View ref={paidUntilAnchor} style={styles.monthChips}>
-            <Chip label="Nothing paid" selected={values.paid_until === 'none'} onPress={() => set({ paid_until: 'none' })} />
+            <Chip label={t('pg.nothing_paid')} selected={values.paid_until === 'none'} onPress={() => set({ paid_until: 'none' })} />
             {cycles.map((cycle, i) => (
               <Chip
                 key={cycle.start}
-                label={i === cycles.length - 1 ? `${monthLabel(cycle.start)} (current)` : monthLabel(cycle.start)}
+                label={i === cycles.length - 1 ? t('pg.month_current', { month: monthLabel(cycle.start) }) : monthLabel(cycle.start)}
                 selected={paidUntil?.start === cycle.start}
                 onPress={() => set({ paid_until: cycle.start })}
               />
@@ -277,19 +284,19 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
             <View style={[styles.preview, { backgroundColor: theme.primarySoft }]}>
               <Text style={[styles.previewText, { color: theme.primary }]}>
                 {paidUntil
-                  ? `Rent up to ${formatDate(paidUntil.end)} is marked as paid before Manaze (not counted as money received). Due now: ${formatMoney(dueNow ?? 0)}.`
-                  : `All ${cycles.length} bills since ${formatDate(values.start_date)} will be due.`}
+                  ? t('pg.paid_until_preview', { date: formatDate(paidUntil.end), due: formatMoney(dueNow ?? 0) })
+                  : t('pg.all_bills_due', { count: cycles.length, date: formatDate(values.start_date) })}
               </Text>
             </View>
           ) : null}
         </Card>
       ) : null}
 
-      <Card title="Security Deposit" subtitle="Optional. Refunded when they leave.">
+      <Card title={t('pg.security_deposit')} subtitle={t('pg.security_deposit_note')}>
         <View style={styles.row}>
           <View style={styles.flex}>
             <TextField
-              label="Deposit (₹)"
+              label={t('pg.deposit_rupees')}
               keyboardType="decimal-pad"
               placeholder="0"
               value={values.deposit_amount}
@@ -298,7 +305,7 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
           </View>
           <View style={styles.flex}>
             <TextField
-              label="Paid Now (₹)"
+              label={t('pg.paid_now')}
               keyboardType="decimal-pad"
               placeholder="0"
               value={values.deposit_paid}
@@ -309,14 +316,14 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
         </View>
       </Card>
 
-      <Card title="One-time Charges" subtitle="Optional, e.g. a key deposit. Added to the first bill.">
+      <Card title={t('pg.one_time_charges')} subtitle={t('pg.one_time_charges_note')}>
         {values.charges.map((charge, i) => (
           <View key={i} style={styles.chargeRow}>
             <View style={styles.flex2}>
               <TextField
-                label="Charge"
+                label={t('pg.charge')}
                 hideLabel
-                placeholder="e.g. Key deposit"
+                placeholder={t('pg.charge_placeholder')}
                 value={charge.description}
                 onChangeText={(text) =>
                   set({ charges: values.charges.map((c, j) => (j === i ? { ...c, description: text } : c)) })
@@ -325,7 +332,7 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
             </View>
             <View style={styles.flex}>
               <TextField
-                label="Amount"
+                label={t('common.amount')}
                 hideLabel
                 placeholder="₹"
                 keyboardType="decimal-pad"
@@ -337,7 +344,7 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Remove charge"
+              accessibilityLabel={t('pg.remove_charge')}
               hitSlop={8}
               onPress={() => set({ charges: values.charges.filter((_, j) => j !== i) })}>
               <Icon name="close" color={theme.danger} size={22} />
@@ -354,13 +361,13 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
           onPress={() => set({ charges: [...values.charges, { description: '', amount: '' }] })}
           style={({ pressed }) => [styles.addCharge, { borderColor: theme.primary }, pressed && styles.pressed]}>
           <Icon name="add" color={theme.primary} size={18} />
-          <Text style={[styles.addChargeText, { color: theme.primary }]}>Add Charge</Text>
+          <Text style={[styles.addChargeText, { color: theme.primary }]}>{t('pg.add_charge')}</Text>
         </Pressable>
       </Card>
 
-      <Card title="Rent Received Now" subtitle="Optional. Anything over the first bill is kept as advance.">
+      <Card title={t('pg.rent_received_now')} subtitle={t('pg.rent_received_now_note')}>
         <TextField
-          label="Amount (₹)"
+          label={t('pg.amount_rupees')}
           icon="rupee"
           keyboardType="decimal-pad"
           placeholder={bill ? String(bill.total) : '0'}
@@ -370,12 +377,12 @@ export function StayFields({ values, onChange, errors, rooms }: StayFieldsProps)
         />
         {bill && !values.paid_now && cycles.length < 2 ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => set({ paid_now: moneyInput(bill.total) })}>
-            <Text style={[styles.link, { color: theme.primary }]}>Paid in full ({formatMoney(bill.total)})</Text>
+            <Text style={[styles.link, { color: theme.primary }]}>{t('pg.paid_in_full', { amount: formatMoney(bill.total) })}</Text>
           </Pressable>
         ) : null}
         {dueNow ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => set({ paid_now: moneyInput(dueNow) })}>
-            <Text style={[styles.link, { color: theme.primary }]}>{`Paid what's due now (${formatMoney(dueNow)})`}</Text>
+            <Text style={[styles.link, { color: theme.primary }]}>{t('pg.paid_due_now', { amount: formatMoney(dueNow) })}</Text>
           </Pressable>
         ) : null}
         {Number(values.paid_now) > 0 ? (

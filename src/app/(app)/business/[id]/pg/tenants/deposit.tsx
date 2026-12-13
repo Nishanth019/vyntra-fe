@@ -14,6 +14,7 @@ import { useTenant } from '@/hooks/use-tenant';
 import { api, ApiError, type PgDepositEntry, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 type EntryType = PgDepositEntry['entry_type'];
 
@@ -25,6 +26,7 @@ export default function DepositScreen() {
 }
 
 function DepositForm({ tenant, initialType }: { tenant: PgTenantProfile; initialType: EntryType }) {
+  const t = useT();
   const { account } = useBusiness();
   const deposit = tenant.deposit!;
   const [type, setType] = useState<EntryType>(initialType);
@@ -45,9 +47,9 @@ function DepositForm({ tenant, initialType }: { tenant: PgTenantProfile; initial
 
   async function submit() {
     const next: typeof errors = {};
-    if (!(Number(amount) > 0)) next.amount = 'Enter the amount.';
-    else if (Number(amount) > limit) next.amount = `Up to ${formatMoney(limit)}.`;
-    if (type === 'DEDUCT' && !reason.trim()) next.reason = 'Say why the money is kept.';
+    if (!(Number(amount) > 0)) next.amount = t('pg.error_amount');
+    else if (Number(amount) > limit) next.amount = t('pg.error_up_to', { amount: formatMoney(limit) });
+    if (type === 'DEDUCT' && !reason.trim()) next.reason = t('pg.error_why_kept');
     setErrors(next);
     setFormError('');
     if (Object.keys(next).length) return;
@@ -75,22 +77,22 @@ function DepositForm({ tenant, initialType }: { tenant: PgTenantProfile; initial
       <TenantSummary tenant={tenant} />
       <Segmented
         options={[
-          { key: 'COLLECT', label: 'Collect' },
-          { key: 'REFUND', label: 'Refund' },
-          { key: 'DEDUCT', label: 'Keep' },
+          { key: 'COLLECT', label: t('pg.collect') },
+          { key: 'REFUND', label: t('pg.refund') },
+          { key: 'DEDUCT', label: t('pg.keep') },
         ]}
         value={type}
         onChange={changeType}
       />
       <Card
-        title={type === 'COLLECT' ? 'Collect Deposit' : type === 'REFUND' ? 'Refund Deposit' : 'Keep From Deposit'}
+        title={type === 'COLLECT' ? t('pg.collect_deposit') : type === 'REFUND' ? t('pg.refund_deposit') : t('pg.keep_from_deposit')}
         subtitle={
           type === 'COLLECT'
-            ? `${formatMoney(deposit.pending)} still to collect of ${formatMoney(deposit.agreed)}.`
-            : `${formatMoney(deposit.held)} held. ${type === 'DEDUCT' ? 'Kept money counts as income.' : ''}`
+            ? t('pg.deposit_pending_of', { pending: formatMoney(deposit.pending), agreed: formatMoney(deposit.agreed) })
+            : t(type === 'DEDUCT' ? 'pg.deposit_held_kept' : 'pg.deposit_held_only', { held: formatMoney(deposit.held) })
         }>
         <TextField
-          label="Amount (₹)"
+          label={t('pg.amount_rupees')}
           icon="rupee"
           keyboardType="decimal-pad"
           value={amount}
@@ -98,12 +100,12 @@ function DepositForm({ tenant, initialType }: { tenant: PgTenantProfile; initial
           error={errors.amount}
         />
         {type === 'DEDUCT' ? (
-          <TextField label="Why" required placeholder="e.g. Broken cupboard" value={reason} onChangeText={setReason} error={errors.reason} />
+          <TextField label={t('pg.why')} required placeholder={t('pg.why_placeholder')} value={reason} onChangeText={setReason} error={errors.reason} />
         ) : (
           <PaymentMethodPicker value={method} onChange={setMethod} />
         )}
       </Card>
-      <Button title="Save" icon="check" loading={submitting} onPress={submit} />
+      <Button title={t('common.save')} icon="check" loading={submitting} onPress={submit} />
     </Screen>
   );
 }

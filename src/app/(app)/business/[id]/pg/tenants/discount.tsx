@@ -12,18 +12,21 @@ import { useTenant } from '@/hooks/use-tenant';
 import { api, ApiError, type PgBill, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { billTitle } from '@/lib/pg';
 
 export default function BillDiscountScreen() {
   const { data: tenant, error, retry } = useTenant();
+  const t = useT();
   const billId = Number(useLocalSearchParams<{ billId: string }>().billId);
   if (!tenant) return <LoadingState error={error} onRetry={retry} />;
   const bill = tenant.bills.find((item) => item.id === billId);
-  if (!bill) return <EmptyState icon="receipt" title="Bill not found" />;
+  if (!bill) return <EmptyState icon="receipt" title={t('pg.bill_not_found')} />;
   return <DiscountForm tenant={tenant} bill={bill} />;
 }
 
 function DiscountForm({ tenant, bill }: { tenant: PgTenantProfile; bill: PgBill }) {
+  const t = useT();
   const { account } = useBusiness();
   const [discount, setDiscount] = useState(Number(bill.discount) > 0 ? String(Number(bill.discount)) : '');
   const [error, setError] = useState('');
@@ -32,7 +35,7 @@ function DiscountForm({ tenant, bill }: { tenant: PgTenantProfile; bill: PgBill 
   async function submit() {
     const value = Number(discount || 0);
     if (!(value >= 0) || value > Number(bill.total)) {
-      setError(`Enter up to ${formatMoney(bill.total)}.`);
+      setError(t('pg.error_enter_up_to', { amount: formatMoney(bill.total) }));
       return;
     }
     setSubmitting(true);
@@ -50,9 +53,9 @@ function DiscountForm({ tenant, bill }: { tenant: PgTenantProfile; bill: PgBill 
     <Screen>
       <TenantSummary tenant={tenant} />
       {error ? <ErrorBanner message={error} /> : null}
-      <Card title="Discount" subtitle={`Bill for ${billTitle(bill)}, ${formatMoney(bill.total)}. Use 0 to remove it.`}>
+      <Card title={t('pg.discount')} subtitle={t('pg.discount_note', { period: billTitle(bill), total: formatMoney(bill.total) })}>
         <TextField
-          label="Discount (₹)"
+          label={t('pg.discount_rupees')}
           icon="rupee"
           placeholder="0"
           keyboardType="decimal-pad"
@@ -60,7 +63,7 @@ function DiscountForm({ tenant, bill }: { tenant: PgTenantProfile; bill: PgBill 
           onChangeText={(text) => setDiscount(text.replace(/[^\d.]/g, ''))}
         />
       </Card>
-      <Button title="Save Discount" icon="check" loading={submitting} onPress={submit} />
+      <Button title={t('pg.save_discount')} icon="check" loading={submitting} onPress={submit} />
     </Screen>
   );
 }

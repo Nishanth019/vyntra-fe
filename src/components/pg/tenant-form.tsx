@@ -11,14 +11,15 @@ import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { ApiError, type PgRoom, type PgSettings, type PgTenantInput, type PgTenantProfile } from '@/lib/api';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 import { BILLING_CYCLES, ID_TYPES } from '@/lib/pg';
 
-const GENDERS: { value: string; icon: IconName }[] = [
-  { value: 'Male', icon: 'male' },
-  { value: 'Female', icon: 'female' },
-  { value: 'Other', icon: 'person' },
+// `value` is what the API keeps; `label` is a key.
+const GENDERS: { value: string; label: string; icon: IconName }[] = [
+  { value: 'Male', label: 'pg.gender_male', icon: 'male' },
+  { value: 'Female', label: 'pg.gender_female', icon: 'female' },
+  { value: 'Other', label: 'pg.gender_other', icon: 'person' },
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,6 +41,7 @@ type TenantFormProps = {
 };
 
 export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantFormProps) {
+  const t = useT();
   const details = tenant?.pg_details;
   const initial = Object.fromEntries(
     DETAIL_FIELDS.map((field) => [
@@ -74,24 +76,24 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
     const trimmed = Object.fromEntries(DETAIL_FIELDS.map((f) => [f, values[f].trim()])) as Record<DetailField, string>;
     trimmed.email = trimmed.email.toLowerCase();
     const next: Record<string, string> = {};
-    if (!trimmed.first_name) next.first_name = 'Enter the first name.';
+    if (!trimmed.first_name) next.first_name = t('pg.error_first_name');
     if (!isValidMobile(trimmed.phone)) next.phone = t(MOBILE_ERROR);
-    if (trimmed.email && !EMAIL_PATTERN.test(trimmed.email)) next.email = 'Enter a valid email address.';
+    if (trimmed.email && !EMAIL_PATTERN.test(trimmed.email)) next.email = t('pg.error_email');
     if (trimmed.emergency_contact_phone && !isValidMobile(trimmed.emergency_contact_phone)) {
       next.emergency_contact_phone = t(MOBILE_ERROR);
     }
-    if (trimmed.id_last4 && !/^[0-9A-Za-z]{4}$/.test(trimmed.id_last4)) next.id_last4 = 'Enter the last 4 characters.';
+    if (trimmed.id_last4 && !/^[0-9A-Za-z]{4}$/.test(trimmed.id_last4)) next.id_last4 = t('pg.error_id_last4');
     if (tenant) {
-      if (!terms.rent.trim() || !(Number(terms.rent) >= 0)) next.rent = 'Enter the monthly rent.';
+      if (!terms.rent.trim() || !(Number(terms.rent) >= 0)) next.rent = t('pg.error_rent');
       const day = Number(terms.due_day);
-      if (!(Number.isInteger(day) && day >= 1 && day <= 28)) next.due_day = 'Use a day from 1 to 28.';
+      if (!(Number.isInteger(day) && day >= 1 && day <= 28)) next.due_day = t('pg.error_due_day');
     }
     const nextStay = tenant ? {} : validateStay(stay);
     setErrors(next);
     setStayErrors(nextStay);
     setFormError('');
     if (Object.keys(next).length || Object.keys(nextStay).length) {
-      setFormError(nextStay.paid_until ?? 'Please fix the highlighted fields.');
+      setFormError(nextStay.paid_until ?? t('pg.error_fix_fields'));
       return;
     }
 
@@ -135,27 +137,27 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
 
-      <Card title="Tenant Details">
+      <Card title={t('pg.tenant_details')}>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <TextField label="First Name" required placeholder="First name" autoCapitalize="words" {...field('first_name')} />
+            <TextField label={t('pg.first_name')} required placeholder={t('pg.first_name_placeholder')} autoCapitalize="words" {...field('first_name')} />
           </View>
           <View style={styles.flex}>
-            <TextField label="Last Name" placeholder="Last name" autoCapitalize="words" {...field('last_name')} />
+            <TextField label={t('pg.last_name')} placeholder={t('pg.last_name_placeholder')} autoCapitalize="words" {...field('last_name')} />
           </View>
         </View>
         <TextField
-          label="Mobile No."
+          label={t('pg.mobile_no')}
           required
           icon="phone"
-          placeholder="Mobile number"
+          placeholder={t('common.mobile')}
           keyboardType="phone-pad"
           maxLength={16}
           {...field('phone')}
           onChangeText={(text) => update('phone', text.replace(/[^\d+]/g, ''))}
         />
         <TextField
-          label="Email"
+          label={t('common.email')}
           icon="mail"
           placeholder="name@example.com"
           autoCapitalize="none"
@@ -166,7 +168,7 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
           {GENDERS.map((option) => (
             <View key={option.value} style={styles.flex}>
               <Chip
-                label={option.value}
+                label={t(option.label)}
                 icon={option.icon}
                 stacked
                 selected={gender === option.value}
@@ -175,13 +177,13 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
             </View>
           ))}
         </View>
-        <TextField label="Work / College" icon="store" placeholder="e.g. Infosys, JNTU" {...field('occupation')} />
+        <TextField label={t('pg.work_college')} icon="store" placeholder={t('pg.work_placeholder')} {...field('occupation')} />
       </Card>
 
       {tenant ? (
-        <Card title="Rent" subtitle="Changes apply from the next bill.">
+        <Card title={t('pg.rent')} subtitle={t('pg.rent_changes_note')}>
           <TextField
-            label="Monthly Rent (₹)"
+            label={t('pg.monthly_rent')}
             required
             icon="rupee"
             keyboardType="decimal-pad"
@@ -193,7 +195,7 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
             {BILLING_CYCLES.map((cycle) => (
               <View key={cycle.months} style={styles.halfChip}>
                 <Chip
-                  label={cycle.label}
+                  label={t(cycle.label)}
                   selected={terms.cycle === cycle.months}
                   onPress={() => setTerms({ ...terms, cycle: cycle.months })}
                 />
@@ -203,7 +205,7 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
           <View style={styles.row}>
             <View style={styles.flex}>
               <TextField
-                label="Due On (day)"
+                label={t('pg.due_on_day')}
                 keyboardType="number-pad"
                 maxLength={2}
                 value={terms.due_day}
@@ -213,7 +215,7 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
             </View>
             <View style={styles.flex}>
               <TextField
-                label="Deposit (₹)"
+                label={t('pg.deposit_rupees')}
                 keyboardType="decimal-pad"
                 value={terms.deposit_amount}
                 onChangeText={(text) => setTerms({ ...terms, deposit_amount: text.replace(/[^\d.]/g, '') })}
@@ -226,12 +228,12 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
         <StayFields values={stay} onChange={setStay} errors={stayErrors} rooms={rooms} />
       )}
 
-      <Card title="ID & Address" subtitle="Optional. Only the last 4 digits of the ID are kept.">
+      <Card title={t('pg.id_address')} subtitle={t('pg.id_address_note')}>
         <View style={styles.chips}>
           {ID_TYPES.map((option) => (
             <View key={option.value} style={styles.chip}>
               <Chip
-                label={option.label}
+                label={t(option.label)}
                 selected={idType === option.value}
                 onPress={() => setIdType(idType === option.value ? '' : option.value)}
               />
@@ -239,23 +241,23 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
           ))}
         </View>
         <TextField
-          label="ID Last 4 Digits"
+          label={t('pg.id_last4')}
           icon="badge"
-          placeholder="e.g. 4821"
+          placeholder={t('pg.id_last4_placeholder')}
           maxLength={4}
           autoCapitalize="characters"
           {...field('id_last4')}
         />
-        <TextField label="Home Address" icon="location" placeholder="Permanent address" multiline {...field('permanent_address')} />
-        <TextField label="Vehicle Number" placeholder="e.g. TS09AB1234" autoCapitalize="characters" {...field('vehicle_number')} />
+        <TextField label={t('pg.home_address')} icon="location" placeholder={t('pg.home_address_placeholder')} multiline {...field('permanent_address')} />
+        <TextField label={t('pg.vehicle_number')} placeholder={t('pg.vehicle_placeholder')} autoCapitalize="characters" {...field('vehicle_number')} />
       </Card>
 
-      <Card title="Emergency Contact" subtitle="Optional. Who to call if something happens.">
-        <TextField label="Name" placeholder="e.g. Ramesh" autoCapitalize="words" {...field('emergency_contact_name')} />
+      <Card title={t('pg.emergency_contact')} subtitle={t('pg.emergency_note')}>
+        <TextField label={t('common.name')} placeholder={t('pg.emergency_name_placeholder')} autoCapitalize="words" {...field('emergency_contact_name')} />
         <View style={styles.row}>
           <View style={styles.flex}>
             <TextField
-              label="Mobile"
+              label={t('pg.mobile')}
               keyboardType="phone-pad"
               maxLength={16}
               {...field('emergency_contact_phone')}
@@ -263,14 +265,14 @@ export function TenantForm({ tenant, rooms, settings, bedId, onSubmit }: TenantF
             />
           </View>
           <View style={styles.flex}>
-            <TextField label="Relation" placeholder="e.g. Father" autoCapitalize="words" {...field('emergency_contact_relation')} />
+            <TextField label={t('pg.relation')} placeholder={t('pg.relation_placeholder')} autoCapitalize="words" {...field('emergency_contact_relation')} />
           </View>
         </View>
       </Card>
 
       {/* Repeated by the button: on a long form the one at the top is out of sight. */}
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Button title={tenant ? 'Save Changes' : 'Add Tenant'} icon={tenant ? 'check' : 'personAdd'} loading={submitting} onPress={submit} />
+      <Button title={tenant ? t('pg.save_changes') : t('pg.add_tenant')} icon={tenant ? 'check' : 'personAdd'} loading={submitting} onPress={submit} />
     </Screen>
   );
 }

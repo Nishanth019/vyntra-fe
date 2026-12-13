@@ -19,10 +19,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWideLayout } from '@/hooks/use-wide-layout';
 import { api } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 
 /** A PG's tenants: living here, rent due, leaving, moved out. */
 export function PgTenants() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const page = useWideLayout()
     ? ({ width: '100%', maxWidth: PageWidth.desktop + 40, alignSelf: 'center' } as const)
@@ -75,18 +77,18 @@ export function PgTenants() {
   return (
     <>
       <TabHeader
-        title="Tenants"
-        subtitle="Who lives where and who owes rent"
-        action={<HeaderButton icon="add" label="Add tenant" filled onPress={addTenant} />}
+        title={t('pg.tenants_title')}
+        subtitle={t('pg.tenants_subtitle')}
+        action={<HeaderButton icon="add" label={t('pg.add_tenant_short')} filled onPress={addTenant} />}
       />
 
       <View style={[styles.search, page]}>
         <SubscriptionBanner />
         <TextField
-          label="Search tenants"
+          label={t('pg.search_label')}
           hideLabel
           icon="search"
-          placeholder="Search name, phone or room"
+          placeholder={t('pg.search_placeholder')}
           value={searchText}
           onChangeText={setSearchText}
           autoCapitalize="none"
@@ -103,7 +105,7 @@ export function PgTenants() {
           <Chip
             key={item.key}
             pill
-            label={item.label}
+            label={t(item.label)}
             count={stats && item.count ? item.count(stats) : undefined}
             selected={item.key === filter}
             onPress={() => selectFilter(item.key)}
@@ -147,16 +149,16 @@ export function PgTenants() {
           ListEmptyComponent={
             <EmptyState
               icon="personOff"
-              title={filter === 'dues' && !search ? 'No rent pending' : 'No tenants found'}
+              title={filter === 'dues' && !search ? t('pg.empty_no_rent') : t('pg.empty_no_tenants')}
               message={
                 search
-                  ? `Nobody matches "${search}".`
+                  ? t('pg.empty_no_match', { search })
                   : filter === 'living'
-                    ? 'Add your first tenant to a bed to get started.'
+                    ? t('pg.empty_first')
                     : undefined
               }
               action={
-                filter === 'living' && !search ? <Button title="Add Tenant" icon="personAdd" onPress={addTenant} /> : null
+                filter === 'living' && !search ? <Button title={t('pg.add_tenant')} icon="personAdd" onPress={addTenant} /> : null
               }
             />
           }

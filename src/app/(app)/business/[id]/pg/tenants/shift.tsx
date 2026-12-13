@@ -14,6 +14,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useTenant } from '@/hooks/use-tenant';
 import { api, ApiError, type PgRoom, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 
 export default function ShiftBedScreen() {
   const { account } = useBusiness();
@@ -25,6 +26,7 @@ export default function ShiftBedScreen() {
 }
 
 function ShiftForm({ tenant, rooms }: { tenant: PgTenantProfile; rooms: PgRoom[] }) {
+  const t = useT();
   const { account } = useBusiness();
   const [choice, setChoice] = useState<BedChoice | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -35,8 +37,8 @@ function ShiftForm({ tenant, rooms }: { tenant: PgTenantProfile; rooms: PgRoom[]
 
   async function submit() {
     const next: typeof errors = {};
-    if (!choice) next.bed = 'Choose the new bed.';
-    if (!rent.trim() || !(Number(rent) >= 0)) next.rent = 'Enter the monthly rent.';
+    if (!choice) next.bed = t('pg.error_new_bed');
+    if (!rent.trim() || !(Number(rent) >= 0)) next.rent = t('pg.error_rent');
     setErrors(next);
     setFormError('');
     if (!choice || Object.keys(next).length) return;
@@ -61,17 +63,17 @@ function ShiftForm({ tenant, rooms }: { tenant: PgTenantProfile; rooms: PgRoom[]
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
       <TenantSummary tenant={tenant} />
-      <Card title="Move to" subtitle="Bills already made stay the same; the new rent starts from the next bill.">
+      <Card title={t('pg.move_to')} subtitle={t('pg.move_to_note')}>
         <SelectField
-          label="New Room & Bed"
+          label={t('pg.new_room_bed')}
           icon="bed"
-          placeholder="Choose a free bed"
-          value={choice ? `Room ${choice.room.room_number} · Bed ${choice.bed.label}` : undefined}
+          placeholder={t('pg.choose_free_bed')}
+          value={choice ? t('pg.bed_label', { room: choice.room.room_number, bed: choice.bed.label }) : undefined}
           error={errors.bed}
           onPress={() => setPickerOpen(true)}
         />
         <TextField
-          label="Monthly Rent (₹)"
+          label={t('pg.monthly_rent')}
           icon="rupee"
           keyboardType="decimal-pad"
           value={rent}
@@ -79,7 +81,7 @@ function ShiftForm({ tenant, rooms }: { tenant: PgTenantProfile; rooms: PgRoom[]
           error={errors.rent}
         />
       </Card>
-      <Button title="Shift Bed" icon="swap" loading={submitting} onPress={submit} />
+      <Button title={t('pg.shift_bed')} icon="swap" loading={submitting} onPress={submit} />
       <BedPicker
         visible={pickerOpen}
         rooms={rooms}

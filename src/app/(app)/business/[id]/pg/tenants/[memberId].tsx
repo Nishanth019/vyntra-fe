@@ -19,12 +19,14 @@ import { useBusiness } from '@/lib/business';
 import { confirm } from '@/lib/confirm';
 import { formatDate } from '@/lib/dates';
 import { formatMoney, initials, memberName } from '@/lib/format';
+import { t, useT } from '@/lib/i18n';
 import { paymentMethodLabel } from '@/lib/payments';
-import { bedLabel, billStatus, billTitle, BILLING_CYCLES, DEPOSIT_ENTRY, ID_TYPES, ordinal, rentMessage, tenantStatus } from '@/lib/pg';
+import { bedLabel, billStatus, billTitle, BILLING_CYCLES, DEPOSIT_ENTRY, ID_TYPES, rentMessage, tenantStatus } from '@/lib/pg';
 import { openWhatsApp } from '@/lib/whatsapp';
 
 export default function TenantProfileScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const memberId = Number(useLocalSearchParams<{ memberId: string }>().memberId);
 
@@ -57,7 +59,11 @@ export default function TenantProfileScreen() {
   }
 
   async function deletePayment(paymentId: number, amount: string) {
-    const ok = await confirm('Delete payment?', `${formatMoney(amount)} will be taken off this bill and shown as due again.`, 'Delete');
+    const ok = await confirm(
+      t('pg.delete_payment_title'),
+      t('pg.delete_payment_message', { amount: formatMoney(amount) }),
+      t('common.delete'),
+    );
     if (!ok) return;
     setActionError('');
     try {
@@ -71,39 +77,40 @@ export default function TenantProfileScreen() {
 
   const actions: { title: string; icon: IconName; onPress: () => void }[] = living
     ? [
-        { title: 'Shift Bed', icon: 'swap', onPress: () => router.push(to('/business/[id]/pg/tenants/shift')) },
+        { title: t('pg.shift_bed'), icon: 'swap', onPress: () => router.push(to('/business/[id]/pg/tenants/shift')) },
         tenancy?.status === 'NOTICE'
-          ? { title: 'Withdraw Notice', icon: 'renew', onPress: withdrawNotice }
-          : { title: 'Give Notice', icon: 'calendar', onPress: () => router.push(to('/business/[id]/pg/tenants/notice')) },
-        { title: 'Check Out', icon: 'logoutDoor', onPress: () => router.push(to('/business/[id]/pg/tenants/checkout')) },
+          ? { title: t('pg.withdraw_notice'), icon: 'renew', onPress: withdrawNotice }
+          : { title: t('pg.give_notice'), icon: 'calendar', onPress: () => router.push(to('/business/[id]/pg/tenants/notice')) },
+        { title: t('pg.check_out'), icon: 'logoutDoor', onPress: () => router.push(to('/business/[id]/pg/tenants/checkout')) },
       ]
-    : [{ title: 'Move Back In', icon: 'login', onPress: () => router.push(to('/business/[id]/pg/tenants/move-in')) }];
+    : [{ title: t('pg.move_back_in'), icon: 'login', onPress: () => router.push(to('/business/[id]/pg/tenants/move-in')) }];
 
   const details = tenant.pg_details;
   const emergency = [details?.emergency_contact_name, details?.emergency_contact_relation, details?.emergency_contact_phone]
     .filter(Boolean)
     .join(' · ');
-  const idType = ID_TYPES.find((type) => type.value === details?.id_type)?.label;
+  const idTypeKey = ID_TYPES.find((type) => type.value === details?.id_type)?.label;
+  const idType = idTypeKey ? t(idTypeKey) : undefined;
   const contacts: { label: string; value: string; icon: IconName; onPress?: () => void }[] = [
     ...(tenant.phone
       ? [
-          { label: 'Mobile Number', value: tenant.phone, icon: 'phone' as const, onPress: () => Linking.openURL(`tel:${tenant.phone}`) },
+          { label: t('pg.mobile_number'), value: tenant.phone, icon: 'phone' as const, onPress: () => Linking.openURL(`tel:${tenant.phone}`) },
           {
             label: 'WhatsApp',
-            value: due > 0 ? 'Send a rent reminder' : 'Open chat',
+            value: due > 0 ? t('pg.send_rent_reminder') : t('pg.open_chat'),
             icon: 'chat' as const,
             onPress: () => openWhatsApp(tenant.phone!, rentMessage(tenant, account.name, settings.upi_id)),
           },
         ]
       : []),
     ...(tenant.email
-      ? [{ label: 'Email Address', value: tenant.email, icon: 'mail' as const, onPress: () => Linking.openURL(`mailto:${tenant.email}`) }]
+      ? [{ label: t('pg.email_address'), value: tenant.email, icon: 'mail' as const, onPress: () => Linking.openURL(`mailto:${tenant.email}`) }]
       : []),
-    ...(details?.occupation ? [{ label: 'Work / College', value: details.occupation, icon: 'store' as const }] : []),
+    ...(details?.occupation ? [{ label: t('pg.work_college'), value: details.occupation, icon: 'store' as const }] : []),
     ...(emergency
       ? [
           {
-            label: 'Emergency Contact',
+            label: t('pg.emergency_contact'),
             value: emergency,
             icon: 'support' as const,
             onPress: details?.emergency_contact_phone
@@ -112,20 +119,20 @@ export default function TenantProfileScreen() {
           },
         ]
       : []),
-    ...(details?.permanent_address ? [{ label: 'Home Address', value: details.permanent_address, icon: 'location' as const }] : []),
+    ...(details?.permanent_address ? [{ label: t('pg.home_address'), value: details.permanent_address, icon: 'location' as const }] : []),
     ...(idType || details?.id_last4
-      ? [{ label: 'ID', value: [idType, details?.id_last4 && `ends ${details.id_last4}`].filter(Boolean).join(' · '), icon: 'badge' as const }]
+      ? [{ label: t('pg.id'), value: [idType, details?.id_last4 && t('pg.id_ends', { last4: details.id_last4 })].filter(Boolean).join(' · '), icon: 'badge' as const }]
       : []),
-    ...(details?.vehicle_number ? [{ label: 'Vehicle', value: details.vehicle_number, icon: 'checkIn' as const }] : []),
+    ...(details?.vehicle_number ? [{ label: t('pg.vehicle'), value: details.vehicle_number, icon: 'checkIn' as const }] : []),
   ];
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: 'Tenant',
+          title: t('pg.tenant_title'),
           headerRight: () => (
-            <HeaderButton icon="edit" label="Edit details" onPress={() => router.push(to('/business/[id]/pg/tenants/edit'))} />
+            <HeaderButton icon="edit" label={t('pg.edit_details')} onPress={() => router.push(to('/business/[id]/pg/tenants/edit'))} />
           ),
         }}
       />
@@ -141,7 +148,7 @@ export default function TenantProfileScreen() {
               {memberName(tenant)}
             </Text>
             <Text style={[styles.code, { color: theme.textSecondary }]}>
-              {tenancy ? bedLabel(tenancy) : `Tenant #${tenant.member_code}`}
+              {tenancy ? bedLabel(tenancy) : t('pg.tenant_code', { code: tenant.member_code })}
             </Text>
             <View style={styles.pill}>
               <StatusPill {...status} dot />
@@ -176,35 +183,42 @@ export default function TenantProfileScreen() {
         </View>
 
         {tenancy ? (
-          <Card title="Stay">
-            <Line label="Rent" value={`${formatMoney(tenancy.rent)} a month`} />
+          <Card title={t('pg.stay')}>
+            <Line label={t('pg.rent')} value={t('pg.rent_a_month', { rent: formatMoney(tenancy.rent) })} />
             <Line
-              label="Billed"
-              value={`${BILLING_CYCLES.find((c) => c.months === tenancy.billing_cycle_months)?.label ?? `Every ${tenancy.billing_cycle_months} months`}, due on the ${ordinal(tenancy.due_day)}`}
+              label={t('pg.billed')}
+              value={t('pg.billed_value', {
+                cycle: cycleName(tenancy.billing_cycle_months),
+                day: tenancy.due_day,
+              })}
             />
-            <Line label="Joined" value={formatDate(tenancy.start_date)} />
+            <Line label={t('pg.joined')} value={formatDate(tenancy.start_date)} />
             {tenancy.expected_end_date && tenancy.status === 'NOTICE' ? (
               <Line
-                label="Leaving"
-                value={`${formatDate(tenancy.expected_end_date)}${tenancy.notice_date ? ` (told on ${formatDate(tenancy.notice_date)})` : ''}`}
+                label={t('pg.leaving')}
+                value={
+                  tenancy.notice_date
+                    ? t('pg.leaving_told', { date: formatDate(tenancy.expected_end_date), told: formatDate(tenancy.notice_date) })
+                    : formatDate(tenancy.expected_end_date)
+                }
                 tone="warning"
               />
             ) : null}
-            {tenancy.end_date ? <Line label="Moved out" value={formatDate(tenancy.end_date)} /> : null}
-            {tenancy.leave_reason ? <Line label="Reason" value={tenancy.leave_reason} /> : null}
+            {tenancy.end_date ? <Line label={t('pg.moved_out')} value={formatDate(tenancy.end_date)} /> : null}
+            {tenancy.leave_reason ? <Line label={t('pg.reason')} value={tenancy.leave_reason} /> : null}
           </Card>
         ) : null}
 
         {tenant.deposit ? (
           <Card
-            title="Security Deposit"
+            title={t('pg.security_deposit')}
             subtitle={
               Number(tenant.deposit.agreed) > 0
-                ? `${formatMoney(tenant.deposit.held)} held of ${formatMoney(tenant.deposit.agreed)}`
-                : 'No deposit taken'
+                ? t('pg.deposit_held_of', { held: formatMoney(tenant.deposit.held), agreed: formatMoney(tenant.deposit.agreed) })
+                : t('pg.no_deposit')
             }>
             {Number(tenant.deposit.pending) > 0 ? (
-              <Line label="Still to collect" value={formatMoney(tenant.deposit.pending)} tone="danger" />
+              <Line label={t('pg.still_to_collect')} value={formatMoney(tenant.deposit.pending)} tone="danger" />
             ) : null}
             {tenant.deposit_entries.map((entry) => {
               const kind = DEPOSIT_ENTRY[entry.entry_type];
@@ -213,7 +227,7 @@ export default function TenantProfileScreen() {
                   <IconBadge name={kind.icon} tone={kind.tone} size={38} />
                   <View style={styles.flex}>
                     <Text style={[styles.entryTitle, { color: theme.text }]}>
-                      {kind.label} {formatMoney(entry.amount)}
+                      {t(kind.label)} {formatMoney(entry.amount)}
                     </Text>
                     <Text style={[styles.entryMeta, { color: theme.textSecondary }]}>
                       {[formatDate(entry.entry_date), entry.payment_method && paymentMethodLabel(entry.payment_method), entry.reason]
@@ -229,7 +243,7 @@ export default function TenantProfileScreen() {
                 {Number(tenant.deposit.pending) > 0 ? (
                   <View style={styles.flex}>
                     <Button
-                      title="Collect"
+                      title={t('pg.collect')}
                       icon="savings"
                       variant="secondary"
                       onPress={() => router.push(to('/business/[id]/pg/tenants/deposit', { type: 'COLLECT' }))}
@@ -238,7 +252,7 @@ export default function TenantProfileScreen() {
                 ) : null}
                 {Number(tenant.deposit.agreed) === 0 ? (
                   <View style={styles.flex}>
-                    <Button title="Add Deposit" icon="add" variant="secondary" onPress={() => router.push(to('/business/[id]/pg/tenants/edit'))} />
+                    <Button title={t('pg.add_deposit')} icon="add" variant="secondary" onPress={() => router.push(to('/business/[id]/pg/tenants/edit'))} />
                   </View>
                 ) : null}
               </View>
@@ -246,7 +260,7 @@ export default function TenantProfileScreen() {
           </Card>
         ) : null}
 
-        <Card title="Bills" subtitle={tenant.bills.length ? 'Newest first. Tap a bill for details.' : 'No bills yet.'}>
+        <Card title={t('pg.bills')} subtitle={tenant.bills.length ? t('pg.bills_note') : t('pg.no_bills')}>
           {tenant.bills.map((bill) => (
             <BillRow
               key={bill.id}
@@ -258,14 +272,14 @@ export default function TenantProfileScreen() {
         </Card>
 
         <Card
-          title="Contact Information"
+          title={t('pg.contact_information')}
           action={
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push(to('/business/[id]/pg/tenants/edit'))}>
-              <Text style={[styles.link, { color: theme.primary }]}>Edit</Text>
+              <Text style={[styles.link, { color: theme.primary }]}>{t('common.edit')}</Text>
             </Pressable>
           }>
           {contacts.length === 0 ? (
-            <Text style={[styles.muted, { color: theme.textSecondary }]}>No contact details yet.</Text>
+            <Text style={[styles.muted, { color: theme.textSecondary }]}>{t('pg.no_contact_details')}</Text>
           ) : (
             contacts.map((item) => (
               <Pressable
@@ -286,19 +300,19 @@ export default function TenantProfileScreen() {
         </Card>
 
         {tenant.past_stays.length ? (
-          <Card title="Earlier Stays">
+          <Card title={t('pg.earlier_stays')}>
             {tenant.past_stays.map((stay) => (
               <Line
                 key={stay.id}
                 label={bedLabel(stay)}
-                value={`${formatDate(stay.start_date)} – ${stay.end_date ? formatDate(stay.end_date) : 'now'}`}
+                value={`${formatDate(stay.start_date)} – ${stay.end_date ? formatDate(stay.end_date) : t('pg.now')}`}
               />
             ))}
           </Card>
         ) : null}
 
         <Button
-          title="History"
+          title={t('pg.history')}
           icon="history"
           variant="secondary"
           onPress={() => router.push(to('/business/[id]/members/history'))}
@@ -320,6 +334,7 @@ function DueCard({
   onCharge: () => void;
 }) {
   const theme = useTheme();
+  const t = useT();
   const due = Number(tenant.total_due);
   const advance = Number(tenant.tenancy?.advance_balance ?? 0);
   const color = due > 0 ? theme.danger : theme.success;
@@ -328,13 +343,13 @@ function DueCard({
     <Card>
       <View style={styles.dueRow}>
         <View style={styles.flex}>
-          <Text style={[styles.muted, { color: theme.textSecondary }]}>{due > 0 ? 'Rent due' : 'Rent'}</Text>
-          <Text style={[styles.dueValue, { color }]}>{due > 0 ? formatMoney(due) : 'All paid up'}</Text>
+          <Text style={[styles.muted, { color: theme.textSecondary }]}>{due > 0 ? t('pg.rent_due') : t('pg.rent')}</Text>
+          <Text style={[styles.dueValue, { color }]}>{due > 0 ? formatMoney(due) : t('pg.all_paid_up')}</Text>
           {due > 0 && tenant.oldest_due_date ? (
-            <Text style={[styles.muted, { color: theme.textSecondary }]}>Since {formatDate(tenant.oldest_due_date)}</Text>
+            <Text style={[styles.muted, { color: theme.textSecondary }]}>{t('pg.since', { date: formatDate(tenant.oldest_due_date) })}</Text>
           ) : null}
           {advance > 0 ? (
-            <Text style={[styles.muted, { color: theme.success }]}>{formatMoney(advance)} paid ahead</Text>
+            <Text style={[styles.muted, { color: theme.success }]}>{t('pg.paid_ahead', { amount: formatMoney(advance) })}</Text>
           ) : null}
         </View>
         <IconBadge name="rupee" tone={due > 0 ? 'danger' : 'success'} size={52} />
@@ -342,11 +357,11 @@ function DueCard({
       {living || due > 0 ? (
         <View style={styles.buttonRow}>
           <View style={styles.flex2}>
-            <Button title="Record Rent" icon="card" onPress={onRecord} />
+            <Button title={t('pg.record_rent')} icon="card" onPress={onRecord} />
           </View>
           {living ? (
             <View style={styles.flex}>
-              <Button title="Charge" icon="add" variant="secondary" onPress={onCharge} />
+              <Button title={t('pg.charge')} icon="add" variant="secondary" onPress={onCharge} />
             </View>
           ) : null}
         </View>
@@ -365,6 +380,7 @@ function BillRow({
   onDeletePayment: (paymentId: number, amount: string) => void;
 }) {
   const theme = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const status = billStatus(bill);
 
@@ -379,7 +395,7 @@ function BillRow({
           <Text style={[styles.billTitle, { color: theme.text }]}>{billTitle(bill)}</Text>
           <Text style={[styles.muted, { color: theme.textSecondary }]}>
             {formatMoney(Number(bill.total) - Number(bill.discount))}
-            {Number(bill.balance) > 0 && bill.status !== 'UNPAID' ? ` · ${formatMoney(bill.balance)} left` : ''}
+            {Number(bill.balance) > 0 && bill.status !== 'UNPAID' ? ` · ${t('pg.bill_left', { amount: formatMoney(bill.balance) })}` : ''}
           </Text>
         </View>
         <StatusPill {...status} />
@@ -390,7 +406,7 @@ function BillRow({
           {bill.items.map((item) => (
             <Line key={item.id} label={item.description} value={formatMoney(item.amount)} />
           ))}
-          {Number(bill.discount) > 0 ? <Line label="Discount" value={`− ${formatMoney(bill.discount)}`} tone="success" /> : null}
+          {Number(bill.discount) > 0 ? <Line label={t('pg.discount')} value={`− ${formatMoney(bill.discount)}`} tone="success" /> : null}
           {bill.payments.map((payment) => (
             <View key={payment.id} style={styles.payment}>
               <Icon name="checkCircle" color={theme.success} size={18} />
@@ -400,7 +416,7 @@ function BillRow({
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Delete payment"
+                accessibilityLabel={t('pg.delete_payment')}
                 hitSlop={8}
                 onPress={() => onDeletePayment(payment.id, payment.amount)}>
                 <Icon name="trash" color={theme.danger} size={18} />
@@ -408,12 +424,12 @@ function BillRow({
             </View>
           ))}
           {Number(bill.paid) > bill.payments.reduce((sum, p) => sum + Number(p.amount), 0) ? (
-            <Text style={[styles.muted, { color: theme.textSecondary }]}>Partly paid from the advance.</Text>
+            <Text style={[styles.muted, { color: theme.textSecondary }]}>{t('pg.paid_from_advance')}</Text>
           ) : null}
           {bill.status !== 'PAID' || Number(bill.discount) > 0 ? (
             <Pressable accessibilityRole="button" hitSlop={8} onPress={onDiscount}>
               <Text style={[styles.link, { color: theme.primary }]}>
-                {Number(bill.discount) > 0 ? 'Change discount' : 'Give a discount'}
+                {Number(bill.discount) > 0 ? t('pg.change_discount') : t('pg.give_discount')}
               </Text>
             </Pressable>
           ) : null}
@@ -421,6 +437,12 @@ function BillRow({
       ) : null}
     </View>
   );
+}
+
+/** "Monthly", or "Every 2 months" for a cycle the app doesn't list. */
+function cycleName(months: number) {
+  const cycle = BILLING_CYCLES.find((c) => c.months === months);
+  return cycle ? t(cycle.label) : t('pg.every_months', { months });
 }
 
 function Line({ label, value, tone }: { label: string; value: string; tone?: 'warning' | 'danger' | 'success' }) {

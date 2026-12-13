@@ -5,11 +5,13 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { PgTenant } from '@/lib/api';
 import { formatMoney, initials, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { bedLabel } from '@/lib/pg';
 
 /** The tenant a form is for: name, bed and what they owe. */
 export function TenantSummary({ tenant }: { tenant: PgTenant }) {
   const theme = useTheme();
+  const t = useT();
   const due = Number(tenant.total_due);
 
   return (
@@ -27,7 +29,7 @@ export function TenantSummary({ tenant }: { tenant: PgTenant }) {
           </Text>
         </View>
         <View style={[styles.due, { borderColor: theme.border }]}>
-          <Text style={[styles.meta, { color: theme.textSecondary }]}>Due</Text>
+          <Text style={[styles.meta, { color: theme.textSecondary }]}>{t('pg.summary_due')}</Text>
           <Text style={[styles.dueValue, { color: due > 0 ? theme.danger : theme.success }]}>{formatMoney(due)}</Text>
         </View>
       </View>
