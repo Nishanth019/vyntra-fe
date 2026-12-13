@@ -19,11 +19,13 @@ import { confirm } from '@/lib/confirm';
 import { formatDate } from '@/lib/dates';
 import { monthRange } from '@/lib/expenses';
 import { formatMoney, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { paymentMethodLabel } from '@/lib/payments';
 
 /** Who has been paid this month; paying a salary also records it as an expense. */
 export default function StaffSalariesScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const [offset, setOffset] = useState(0);
   const range = monthRange(offset);
@@ -41,22 +43,22 @@ export default function StaffSalariesScreen() {
           {error ? <ErrorBanner message={error} /> : null}
           <View style={styles.totals}>
             <View style={[styles.total, { backgroundColor: theme.successSoft }]}>
-              <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Paid</Text>
+              <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>{t('staff.paid')}</Text>
               <Text style={[styles.totalValue, { color: theme.success }]}>{formatMoney(data.paid)}</Text>
             </View>
             <View style={[styles.total, { backgroundColor: theme.warningSoft }]}>
-              <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Still to pay</Text>
+              <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>{t('staff.still_to_pay')}</Text>
               <Text style={[styles.totalValue, { color: theme.warning }]}>{formatMoney(data.pending)}</Text>
             </View>
           </View>
           {data.results.length === 0 ? (
             <EmptyState
               icon="staff"
-              title="No staff yet"
-              message="Add your staff with their monthly salary to track what you pay them."
+              title={t('staff.no_staff_title')}
+              message={t('staff.no_staff_message')}
               action={
                 <Button
-                  title="Add Staff"
+                  title={t('staff.add_staff')}
                   icon="personAdd"
                   onPress={() => router.push({ pathname: '/business/[id]/staff/new', params: { id: account.id } })}
                 />
@@ -87,6 +89,7 @@ function SalaryRow({
   onChange: () => Promise<void>;
 }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const [paying, setPaying] = useState(false);
   const [amount, setAmount] = useState(staff.salary ? String(Number(staff.salary)) : '');
@@ -96,7 +99,7 @@ function SalaryRow({
 
   async function pay() {
     if (!(Number(amount) > 0)) {
-      setError('Enter the amount paid.');
+      setError(t('staff.amount_paid_required'));
       return;
     }
     setBusy(true);
@@ -115,7 +118,11 @@ function SalaryRow({
 
   async function undo() {
     if (!salary) return;
-    const ok = await confirm('Undo salary?', `The ${formatMoney(salary.amount)} paid to ${memberName(staff)} and its expense will be removed.`, 'Undo');
+    const ok = await confirm(
+      t('staff.undo_title'),
+      t('staff.undo_message', { amount: formatMoney(salary.amount), name: memberName(staff) }),
+      t('staff.undo'),
+    );
     if (!ok) return;
     setBusy(true);
     try {
@@ -132,21 +139,24 @@ function SalaryRow({
   return (
     <Card
       title={memberName(staff)}
-      subtitle={[staff.role, staff.salary ? `${formatMoney(staff.salary)} a month` : 'No salary set'].filter(Boolean).join(' · ')}>
+      subtitle={[staff.role, staff.salary ? t('staff.salary_a_month', { amount: formatMoney(staff.salary) }) : t('staff.no_salary_set')]
+        .filter(Boolean)
+        .join(' · ')}>
       {error ? <ErrorBanner message={error} /> : null}
       {salary ? (
         <View style={styles.paidRow}>
           <Text style={[styles.paid, { color: theme.success }]}>
-            Paid {formatMoney(salary.amount)}
-            {salary.paid_on ? ` on ${formatDate(salary.paid_on)}` : ''}
+            {salary.paid_on
+              ? t('staff.paid_amount_on', { amount: formatMoney(salary.amount), date: formatDate(salary.paid_on) })
+              : t('staff.paid_amount', { amount: formatMoney(salary.amount) })}
             {salary.payment_method ? ` · ${paymentMethodLabel(salary.payment_method)}` : ''}
           </Text>
-          <Button title="Undo" variant="secondary" loading={busy} onPress={undo} style={styles.undo} />
+          <Button title={t('staff.undo')} variant="secondary" loading={busy} onPress={undo} style={styles.undo} />
         </View>
       ) : paying ? (
         <>
           <TextField
-            label={`Paid for ${monthLabel} (₹)`}
+            label={t('staff.paid_for_month', { month: monthLabel })}
             icon="rupee"
             keyboardType="decimal-pad"
             value={amount}
@@ -155,15 +165,15 @@ function SalaryRow({
           <PaymentMethodPicker value={method} onChange={setMethod} />
           <View style={styles.buttons}>
             <View style={styles.flex}>
-              <Button title="Cancel" variant="secondary" onPress={() => setPaying(false)} />
+              <Button title={t('common.cancel')} variant="secondary" onPress={() => setPaying(false)} />
             </View>
             <View style={styles.flex}>
-              <Button title="Save" icon="check" loading={busy} onPress={pay} />
+              <Button title={t('common.save')} icon="check" loading={busy} onPress={pay} />
             </View>
           </View>
         </>
       ) : (
-        <Button title={staff.salary ? `Pay ${formatMoney(staff.salary)}` : 'Pay Salary'} icon="money" variant="secondary" onPress={() => setPaying(true)} />
+        <Button title={staff.salary ? t('staff.pay_amount', { amount: formatMoney(staff.salary) }) : t('staff.pay_salary')} icon="money" variant="secondary" onPress={() => setPaying(true)} />
       )}
     </Card>
   );

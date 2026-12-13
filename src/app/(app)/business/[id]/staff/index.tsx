@@ -16,15 +16,17 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 const FILTERS = [
-  { label: 'All', value: undefined },
-  { label: 'Active', value: true },
-  { label: 'Inactive', value: false },
+  { label: 'common.all', value: undefined },
+  { label: 'staff.active', value: true },
+  { label: 'staff.inactive', value: false },
 ];
 
 export default function StaffScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
 
   const [isActive, setIsActive] = useState<boolean | undefined>(true);
@@ -49,14 +51,14 @@ export default function StaffScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label="Add staff" filled onPress={addStaff} /> }} />
+      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label={t('staff.add_staff_label')} filled onPress={addStaff} /> }} />
 
       <View style={[styles.toolbar, { borderColor: theme.border }]}>
         <TextField
-          label="Search staff"
+          label={t('staff.search_label')}
           hideLabel
           icon="search"
-          placeholder="Name, phone, email or employee ID"
+          placeholder={t('staff.search_placeholder')}
           autoCapitalize="none"
           value={searchText}
           onChangeText={setSearchText}
@@ -66,7 +68,7 @@ export default function StaffScreen() {
             <View key={filter.label} style={styles.flex}>
               <Chip
                 pill
-                label={filter.label}
+                label={t(filter.label)}
                 selected={filter.value === isActive}
                 onPress={() => {
                   if (filter.value === isActive) return;
@@ -105,7 +107,7 @@ export default function StaffScreen() {
               details={[item.role, `#${item.employee_code}${item.phone ? ` · ${item.phone}` : ''}`]}
               muted={!item.is_active}
               badge={
-                <StatusPill label={item.is_active ? 'Active' : 'Inactive'} tone={item.is_active ? 'success' : 'neutral'} />
+                <StatusPill label={t(item.is_active ? 'staff.active' : 'staff.inactive')} tone={item.is_active ? 'success' : 'neutral'} />
               }
               onPress={() =>
                 router.push({ pathname: '/business/[id]/staff/[staffId]', params: { ...params, staffId: item.id } })
@@ -115,9 +117,9 @@ export default function StaffScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="staff"
-              title="No Staff Found"
-              message={search ? `Nobody matches "${search}".` : 'Add trainers, front desk and other staff.'}
-              action={search ? null : <Button title="Add Staff" icon="personAdd" onPress={addStaff} />}
+              title={t('staff.empty_title')}
+              message={search ? t('staff.empty_search', { search }) : t('staff.empty_message')}
+              action={search ? null : <Button title={t('staff.add_staff')} icon="personAdd" onPress={addStaff} />}
             />
           }
         />

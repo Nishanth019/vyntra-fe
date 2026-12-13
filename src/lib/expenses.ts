@@ -1,21 +1,22 @@
 import type { IconName } from '@/components/ui/icon';
 import type { ExpenseCategory } from '@/lib/api';
 
+/** `label` is a key: show it with t(). */
 export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string; icon: IconName }[] = [
-  { value: 'RENT', label: 'Rent', icon: 'store' },
-  { value: 'ELECTRICITY', label: 'Electricity', icon: 'sun' },
-  { value: 'WATER', label: 'Water', icon: 'globe' },
-  { value: 'INTERNET', label: 'Internet', icon: 'globe' },
-  { value: 'SALARY', label: 'Salaries', icon: 'staff' },
-  { value: 'MAINTENANCE', label: 'Maintenance', icon: 'settings' },
-  { value: 'REPAIRS', label: 'Repairs', icon: 'edit' },
-  { value: 'EQUIPMENT', label: 'Equipment', icon: 'dumbbell' },
-  { value: 'GROCERIES', label: 'Groceries', icon: 'store' },
-  { value: 'CLEANING', label: 'Cleaning', icon: 'checkCircle' },
-  { value: 'SUPPLIES', label: 'Supplies', icon: 'document' },
-  { value: 'MARKETING', label: 'Marketing', icon: 'trendUp' },
-  { value: 'TAXES', label: 'Taxes & fees', icon: 'bank' },
-  { value: 'OTHER', label: 'Other', icon: 'more' },
+  { value: 'RENT', label: 'expenses.category_rent', icon: 'store' },
+  { value: 'ELECTRICITY', label: 'expenses.category_electricity', icon: 'sun' },
+  { value: 'WATER', label: 'expenses.category_water', icon: 'globe' },
+  { value: 'INTERNET', label: 'expenses.category_internet', icon: 'globe' },
+  { value: 'SALARY', label: 'expenses.category_salary', icon: 'staff' },
+  { value: 'MAINTENANCE', label: 'expenses.category_maintenance', icon: 'settings' },
+  { value: 'REPAIRS', label: 'expenses.category_repairs', icon: 'edit' },
+  { value: 'EQUIPMENT', label: 'expenses.category_equipment', icon: 'dumbbell' },
+  { value: 'GROCERIES', label: 'expenses.category_groceries', icon: 'store' },
+  { value: 'CLEANING', label: 'expenses.category_cleaning', icon: 'checkCircle' },
+  { value: 'SUPPLIES', label: 'expenses.category_supplies', icon: 'document' },
+  { value: 'MARKETING', label: 'expenses.category_marketing', icon: 'trendUp' },
+  { value: 'TAXES', label: 'expenses.category_taxes', icon: 'bank' },
+  { value: 'OTHER', label: 'expenses.category_other', icon: 'more' },
 ];
 
 export function expenseCategory(value: ExpenseCategory) {

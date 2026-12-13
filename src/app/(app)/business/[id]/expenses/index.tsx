@@ -18,11 +18,13 @@ import { useBusiness } from '@/lib/business';
 import { formatDate } from '@/lib/dates';
 import { expenseCategory, monthRange } from '@/lib/expenses';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { paymentMethodLabel } from '@/lib/payments';
 
 /** A month of expenses: the total, by category, and each one. */
 export default function ExpensesScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const [offset, setOffset] = useState(0);
   const [category, setCategory] = useState<ExpenseCategory | undefined>();
@@ -55,7 +57,7 @@ export default function ExpensesScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label="Add expense" filled onPress={addExpense} /> }} />
+      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label={t('expenses.add_expense_label')} filled onPress={addExpense} /> }} />
       <FlatList
         data={list.items ?? []}
         keyExtractor={(item) => String(item.id)}
@@ -68,18 +70,20 @@ export default function ExpensesScreen() {
             <MonthStepper label={range.label} offset={offset} onChange={changeMonth} />
             <View style={[styles.total, { backgroundColor: theme.warningSoft }]}>
               <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>
-                {category ? `${expenseCategory(category).label} in ${range.label}` : `Spent in ${range.label}`}
+                {category
+                  ? t('expenses.category_in_month', { category: t(expenseCategory(category).label), month: range.label })
+                  : t('expenses.spent_in_month', { month: range.label })}
               </Text>
               <Text style={[styles.totalValue, { color: theme.text }]}>{formatMoney(summary?.total ?? 0)}</Text>
             </View>
             {summary?.by_category.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                <Chip pill label="All" selected={!category} onPress={() => { list.reset(); setCategory(undefined); }} />
+                <Chip pill label={t('common.all')} selected={!category} onPress={() => { list.reset(); setCategory(undefined); }} />
                 {summary.by_category.map((row) => (
                   <Chip
                     key={row.category}
                     pill
-                    label={`${expenseCategory(row.category).label} ${formatMoney(row.total)}`}
+                    label={`${t(expenseCategory(row.category).label)} ${formatMoney(row.total)}`}
                     selected={category === row.category}
                     onPress={() => {
                       list.reset();
@@ -100,9 +104,9 @@ export default function ExpensesScreen() {
           ) : (
             <EmptyState
               icon="wallet"
-              title="No expenses"
-              message={`Nothing recorded for ${range.label} yet.`}
-              action={offset === 0 ? <Button title="Add Expense" icon="add" onPress={addExpense} /> : null}
+              title={t('expenses.empty_title')}
+              message={t('expenses.empty_message', { month: range.label })}
+              action={offset === 0 ? <Button title={t('expenses.add_expense')} icon="add" onPress={addExpense} /> : null}
             />
           )
         }
@@ -113,6 +117,7 @@ export default function ExpensesScreen() {
 
 function ExpenseRow({ expense }: { expense: Expense }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const category = expenseCategory(expense.category);
 
@@ -134,7 +139,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
           {expense.description}
         </Text>
         <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
-          {[category.label, formatDate(expense.expense_date), expense.payment_method && paymentMethodLabel(expense.payment_method), expense.vendor]
+          {[t(category.label), formatDate(expense.expense_date), expense.payment_method && paymentMethodLabel(expense.payment_method), expense.vendor]
             .filter(Boolean)
             .join(' · ')}
         </Text>

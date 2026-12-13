@@ -8,6 +8,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, type BusinessAccount } from '@/lib/api';
 import { defaultBusiness } from '@/lib/default-business';
+import { useLanguage, useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
 type OrganisationSwitcherProps = {
@@ -19,6 +20,8 @@ type OrganisationSwitcherProps = {
 /** Every organisation the admin can open, grouped by business type, plus a way to add another. */
 export function OrganisationSwitcher({ current, onDone }: OrganisationSwitcherProps) {
   const theme = useTheme();
+  const t = useT();
+  const { language } = useLanguage();
   const { admin } = useSession();
   const [accounts, setAccounts] = useState<BusinessAccount[] | null>(null);
   const [error, setError] = useState('');
@@ -48,6 +51,10 @@ export function OrganisationSwitcher({ current, onDone }: OrganisationSwitcherPr
     router.push({ pathname: '/accounts/new', params: { typeId: type.id, typeName: type.name } });
   }
 
+  // Lower case in English ("Add gym"); the type as sent in the other languages.
+  const typeName = current.business_type.name;
+  const typeWord = language === 'en' ? typeName.toLowerCase() : typeName;
+
   function allBusinessTypes() {
     onDone();
     router.replace({ pathname: '/', params: { switch: '1' } });
@@ -75,8 +82,8 @@ export function OrganisationSwitcher({ current, onDone }: OrganisationSwitcherPr
         : null}
 
       <View style={[styles.actions, { borderColor: theme.border }]}>
-        <Action icon="add" title={`Add ${current.business_type.name.toLowerCase()}`} onPress={addOrganisation} />
-        <Action icon="store" title="Other business types" onPress={allBusinessTypes} />
+        <Action icon="add" title={t('settings.add_type', { type: typeWord })} onPress={addOrganisation} />
+        <Action icon="store" title={t('settings.other_types')} onPress={allBusinessTypes} />
       </View>
     </View>
   );

@@ -10,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { api, type BusinessType } from '@/lib/api';
 import { defaultBusiness } from '@/lib/default-business';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
 const fetchBusinessTypes = () => api.businessTypes().then(({ results }) => results);
@@ -19,6 +20,7 @@ const fetchBusinessTypes = () => api.businessTypes().then(({ results }) => resul
  * `?switch=1` (Switch Business) always shows the picker.
  */
 export default function BusinessTypesScreen() {
+  const t = useT();
   const { admin } = useSession();
   const { switch: switching } = useLocalSearchParams<{ switch?: string }>();
   const [checkingDefault, setCheckingDefault] = useState(!switching);
@@ -41,14 +43,14 @@ export default function BusinessTypesScreen() {
 
   return (
     <Screen
-      title={`Hi, ${admin?.full_name.split(' ')[0]} 👋`}
-      subtitle="What do you run? Choose your business type to get started."
+      title={t('settings.greeting', { name: admin?.full_name.split(' ')[0] ?? '' })}
+      subtitle={t('settings.choose_type')}
       onRefresh={refresh}
       refreshing={refreshing}>
       {error ? <ErrorBanner message={error} /> : null}
 
       {types.length === 0 ? (
-        <EmptyState icon="store" title="No business types yet" message="Please check back soon." />
+        <EmptyState icon="store" title={t('settings.no_types_title')} message={t('settings.no_types_message')} />
       ) : (
         <View style={styles.list}>
           {types.map((type) => (

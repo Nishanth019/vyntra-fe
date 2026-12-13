@@ -11,7 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, type BusinessAccount, type BusinessAccountInput } from '@/lib/api';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 
 const FIELDS = [
@@ -54,6 +54,7 @@ type OrganisationFormProps = {
 /** Create / edit form for a business account (organisation). */
 export function OrganisationForm({ account, submitLabel, onSubmit, footer, pg = false }: OrganisationFormProps) {
   const theme = useTheme();
+  const t = useT();
   const initial = toValues(account);
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -70,11 +71,11 @@ export function OrganisationForm({ account, submitLabel, onSubmit, footer, pg = 
     trimmed.email = trimmed.email.toLowerCase();
 
     const nextErrors: Partial<Record<Field, string>> = {};
-    if (!trimmed.name) nextErrors.name = 'Enter your organisation name.';
+    if (!trimmed.name) nextErrors.name = t('settings.name_required');
     if (trimmed.contact_no && !isValidMobile(trimmed.contact_no)) nextErrors.contact_no = t(MOBILE_ERROR);
-    if (trimmed.email && !EMAIL_PATTERN.test(trimmed.email)) nextErrors.email = 'Enter a valid email address.';
+    if (trimmed.email && !EMAIL_PATTERN.test(trimmed.email)) nextErrors.email = t('settings.email_invalid');
     if (trimmed.website && !URL_PATTERN.test(trimmed.website)) {
-      nextErrors.website = 'Enter a full link, e.g. https://example.com';
+      nextErrors.website = t('settings.website_invalid');
     }
     setErrors(nextErrors);
     setFormError('');
@@ -114,12 +115,12 @@ export function OrganisationForm({ account, submitLabel, onSubmit, footer, pg = 
           </View>
           <View style={styles.flex}>
             <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
-              {values.name.trim() || 'Your organisation'}
+              {values.name.trim() || t('settings.your_organisation')}
             </Text>
             <Text style={[styles.tagline, { color: theme.textSecondary }]} numberOfLines={3}>
               {account
                 ? [account.business_type.name, values.city.trim()].filter(Boolean).join(' · ')
-                : `These details appear on your dashboard and help ${pg ? 'tenants' : 'members'} reach you.`}
+                : t(pg ? 'settings.tagline_pg' : 'settings.tagline_gym')}
             </Text>
           </View>
         </View>
@@ -127,40 +128,40 @@ export function OrganisationForm({ account, submitLabel, onSubmit, footer, pg = 
 
       {formError ? <ErrorBanner message={formError} /> : null}
 
-      <Card title="Basic">
+      <Card title={t('settings.basic')}>
         <TextField
-          label="Organisation Name"
+          label={t('settings.organisation_name')}
           required
-          placeholder="Your organisation name"
+          placeholder={t('settings.organisation_name_placeholder')}
           autoCapitalize="words"
           {...field('name')}
         />
       </Card>
 
-      <Card title="Location" subtitle={`Where your ${pg ? 'tenants' : 'members'} can find you.`}>
-        <TextField label="Home / Area / Street" placeholder="e.g. 100 Feet Road, Koramangala" {...field('address')} />
+      <Card title={t('settings.location')} subtitle={t(pg ? 'settings.location_pg' : 'settings.location_gym')}>
+        <TextField label={t('settings.address')} placeholder={t('settings.address_placeholder')} {...field('address')} />
         <View style={styles.row}>
           <View style={styles.flex}>
-            <TextField label="City" placeholder="City" autoCapitalize="words" {...field('city')} />
+            <TextField label={t('settings.city')} placeholder={t('settings.city')} autoCapitalize="words" {...field('city')} />
           </View>
           <View style={styles.flex}>
-            <TextField label="State" placeholder="State" autoCapitalize="words" {...field('state')} />
+            <TextField label={t('settings.state')} placeholder={t('settings.state')} autoCapitalize="words" {...field('state')} />
           </View>
         </View>
-        <TextField label="Country" placeholder="Country" autoCapitalize="words" {...field('country')} />
+        <TextField label={t('settings.country')} placeholder={t('settings.country')} autoCapitalize="words" {...field('country')} />
       </Card>
 
-      <Card title="Contact" subtitle="How members and staff reach the organisation.">
+      <Card title={t('settings.contact')} subtitle={t('settings.contact_subtitle')}>
         <TextField
-          label="Mobile No."
+          label={t('settings.mobile_label')}
           icon="phone"
-          placeholder="Contact number"
+          placeholder={t('settings.contact_placeholder')}
           keyboardType="phone-pad"
           maxLength={20}
           {...field('contact_no')}
         />
         <TextField
-          label="Email"
+          label={t('common.email')}
           icon="mail"
           placeholder={pg ? 'hello@yourpg.com' : 'hello@yourgym.com'}
           autoCapitalize="none"
@@ -169,9 +170,9 @@ export function OrganisationForm({ account, submitLabel, onSubmit, footer, pg = 
         />
       </Card>
 
-      <Card title="Optional details" subtitle="Used for invoices and your business profile.">
+      <Card title={t('settings.optional_details')} subtitle={t('settings.optional_subtitle')}>
         <TextField
-          label="Website"
+          label={t('settings.website')}
           icon="globe"
           placeholder="https://example.com"
           autoCapitalize="none"
@@ -179,8 +180,8 @@ export function OrganisationForm({ account, submitLabel, onSubmit, footer, pg = 
           {...field('website')}
         />
         <TextField
-          label="Terms & Conditions"
-          placeholder="Shown on invoices (optional)"
+          label={t('settings.terms')}
+          placeholder={t('settings.terms_placeholder')}
           multiline
           {...field('terms_and_conditions')}
         />
