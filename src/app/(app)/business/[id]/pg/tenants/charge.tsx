@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useTenant } from '@/hooks/use-tenant';
 import { api, ApiError, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 
 export default function AddChargeScreen() {
   const { data: tenant, error, retry } = useTenant();
@@ -19,6 +20,7 @@ export default function AddChargeScreen() {
 }
 
 function ChargeForm({ tenant }: { tenant: PgTenantProfile }) {
+  const t = useT();
   const { account } = useBusiness();
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -28,8 +30,8 @@ function ChargeForm({ tenant }: { tenant: PgTenantProfile }) {
 
   async function submit() {
     const next: typeof errors = {};
-    if (!description.trim()) next.description = 'Say what the charge is for.';
-    if (!(Number(amount) > 0)) next.amount = 'Enter the amount.';
+    if (!description.trim()) next.description = t('pg.error_charge_for');
+    if (!(Number(amount) > 0)) next.amount = t('pg.error_amount');
     setErrors(next);
     setFormError('');
     if (Object.keys(next).length) return;
@@ -49,18 +51,18 @@ function ChargeForm({ tenant }: { tenant: PgTenantProfile }) {
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
       <TenantSummary tenant={tenant} />
-      <Card title="Add a Charge" subtitle="Added to this month's bill, e.g. electricity, laundry or a damage.">
+      <Card title={t('pg.add_a_charge')} subtitle={t('pg.add_a_charge_note')}>
         <TextField
-          label="For"
+          label={t('pg.charge_for')}
           required
           icon="document"
-          placeholder="e.g. Electricity for October"
+          placeholder={t('pg.charge_for_placeholder')}
           value={description}
           onChangeText={setDescription}
           error={errors.description}
         />
         <TextField
-          label="Amount (₹)"
+          label={t('pg.amount_rupees')}
           required
           icon="rupee"
           placeholder="0"
@@ -70,7 +72,7 @@ function ChargeForm({ tenant }: { tenant: PgTenantProfile }) {
           error={errors.amount}
         />
       </Card>
-      <Button title="Add Charge" icon="add" loading={submitting} onPress={submit} />
+      <Button title={t('pg.add_charge')} icon="add" loading={submitting} onPress={submit} />
     </Screen>
   );
 }

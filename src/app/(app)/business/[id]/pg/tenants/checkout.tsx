@@ -19,6 +19,7 @@ import { useBusiness } from '@/lib/business';
 import { confirm } from '@/lib/confirm';
 import { isValidISODate, toISODate } from '@/lib/dates';
 import { formatMoney, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 export default function CheckoutScreen() {
   const { data: tenant, error, retry } = useTenant();
@@ -28,6 +29,7 @@ export default function CheckoutScreen() {
 
 function CheckoutForm({ tenant }: { tenant: PgTenantProfile }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const tenancy = tenant.tenancy!;
   const [leaveDate, setLeaveDate] = useState(
@@ -69,17 +71,17 @@ function CheckoutForm({ tenant }: { tenant: PgTenantProfile }) {
 
   async function submit() {
     const next: typeof errors = {};
-    if (kept > held) next.deduction = `Only ${formatMoney(held)} of the deposit is held.`;
-    if (kept > 0 && !deductionReason.trim()) next.deduction_reason = 'Say why the money is kept.';
+    if (kept > held) next.deduction = t('pg.error_only_held', { amount: formatMoney(held) });
+    if (kept > 0 && !deductionReason.trim()) next.deduction_reason = t('pg.error_why_kept');
     setErrors(next);
     setFormError('');
     if (Object.keys(next).length) return;
     const ok = await confirm(
-      'Check out tenant?',
-      `${memberName(tenant)} moves out on ${leaveDate} and the bed becomes free.` +
-        (refund > 0 ? ` Give back ${formatMoney(refund)}.` : '') +
-        (stillDue > 0 ? ` ${formatMoney(stillDue)} will still be due.` : ''),
-      'Check Out',
+      t('pg.checkout_title'),
+      t('pg.checkout_message', { name: memberName(tenant), date: leaveDate }) +
+        (refund > 0 ? ` ${t('pg.checkout_give_back', { amount: formatMoney(refund) })}` : '') +
+        (stillDue > 0 ? ` ${t('pg.checkout_still_due', { amount: formatMoney(stillDue) })}` : ''),
+      t('pg.check_out'),
     );
     if (!ok) return;
 
@@ -108,28 +110,28 @@ function CheckoutForm({ tenant }: { tenant: PgTenantProfile }) {
       {formError ? <ErrorBanner message={formError} /> : null}
       <TenantSummary tenant={tenant} />
 
-      <Card title="Leaving">
-        <DateField label="Leaving Date" required value={leaveDate} onChange={setLeaveDate} maximumDate={new Date()} />
+      <Card title={t('pg.leaving')}>
+        <DateField label={t('pg.leaving_date')} required value={leaveDate} onChange={setLeaveDate} maximumDate={new Date()} />
         <SwitchRow
-          title="Charge only the days stayed this month"
-          hint="Off: the current bill stays as it is."
+          title={t('pg.checkout_prorate')}
+          hint={t('pg.checkout_prorate_hint')}
           value={prorate}
           onChange={setProrate}
         />
       </Card>
 
-      <Card title="Settle Up" subtitle={preview ? undefined : 'Working it out...'}>
-        <Line label="Rent still due" value={formatMoney(dues)} tone={dues > 0 ? 'danger' : undefined} />
-        <Line label="Deposit held" value={formatMoney(held)} />
-        {advance > 0 ? <Line label="Rent paid ahead" value={formatMoney(advance)} /> : null}
+      <Card title={t('pg.settle_up')} subtitle={preview ? undefined : t('pg.working_it_out')}>
+        <Line label={t('pg.rent_still_due')} value={formatMoney(dues)} tone={dues > 0 ? 'danger' : undefined} />
+        <Line label={t('pg.deposit_held')} value={formatMoney(held)} />
+        {advance > 0 ? <Line label={t('pg.rent_paid_ahead')} value={formatMoney(advance)} /> : null}
         {dues > 0 && held > 0 ? (
-          <SwitchRow title="Take the dues from the deposit" value={fromDeposit} onChange={setFromDeposit} />
+          <SwitchRow title={t('pg.dues_from_deposit')} value={fromDeposit} onChange={setFromDeposit} />
         ) : null}
         {held > 0 ? (
           <>
             <TextField
-              label="Keep From Deposit (₹)"
-              placeholder="0, e.g. for damage"
+              label={t('pg.keep_from_deposit_rupees')}
+              placeholder={t('pg.keep_placeholder')}
               keyboardType="decimal-pad"
               value={deduction}
               onChangeText={(text) => setDeduction(text.replace(/[^\d.]/g, ''))}
@@ -137,9 +139,9 @@ function CheckoutForm({ tenant }: { tenant: PgTenantProfile }) {
             />
             {kept > 0 ? (
               <TextField
-                label="Why"
+                label={t('pg.why')}
                 required
-                placeholder="e.g. Broken cupboard"
+                placeholder={t('pg.why_placeholder')}
                 value={deductionReason}
                 onChangeText={setDeductionReason}
                 error={errors.deduction_reason}
@@ -148,10 +150,10 @@ function CheckoutForm({ tenant }: { tenant: PgTenantProfile }) {
           </>
         ) : null}
         <View style={[styles.total, { backgroundColor: refund > 0 ? theme.successSoft : theme.primarySoft }]}>
-          <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Give back to the tenant</Text>
+          <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>{t('pg.give_back')}</Text>
           <Text style={[styles.totalValue, { color: refund > 0 ? theme.success : theme.text }]}>{formatMoney(refund)}</Text>
           {stillDue > 0 ? (
-            <Text style={[styles.totalNote, { color: theme.danger }]}>{formatMoney(stillDue)} will still be due from them.</Text>
+            <Text style={[styles.totalNote, { color: theme.danger }]}>{t('pg.still_due_from_them', { amount: formatMoney(stillDue) })}</Text>
           ) : null}
         </View>
         {refund > 0 ? <PaymentMethodPicker value={method} onChange={setMethod} /> : null}
@@ -159,7 +161,7 @@ function CheckoutForm({ tenant }: { tenant: PgTenantProfile }) {
 
       {/* Repeated by the button: on a long form the one at the top is out of sight. */}
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Button title="Check Out" icon="logoutDoor" variant="destructive" loading={submitting} disabled={!preview} onPress={submit} />
+      <Button title={t('pg.check_out')} icon="logoutDoor" variant="destructive" loading={submitting} disabled={!preview} onPress={submit} />
     </Screen>
   );
 }

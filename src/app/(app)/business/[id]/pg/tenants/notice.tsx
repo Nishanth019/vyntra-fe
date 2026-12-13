@@ -14,6 +14,7 @@ import { useTenant } from '@/hooks/use-tenant';
 import { api, ApiError, type PgSettings, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { addDays, isValidISODate, toISODate } from '@/lib/dates';
+import { useT } from '@/lib/i18n';
 
 export default function GiveNoticeScreen() {
   const { account } = useBusiness();
@@ -25,6 +26,7 @@ export default function GiveNoticeScreen() {
 }
 
 function NoticeForm({ tenant, settings }: { tenant: PgTenantProfile; settings: PgSettings }) {
+  const t = useT();
   const { account } = useBusiness();
   const [leaveDate, setLeaveDate] = useState(toISODate(addDays(new Date(), settings.notice_period_days)));
   const [reason, setReason] = useState('');
@@ -33,7 +35,7 @@ function NoticeForm({ tenant, settings }: { tenant: PgTenantProfile; settings: P
 
   async function submit() {
     if (!isValidISODate(leaveDate)) {
-      setError('Choose the leaving date.');
+      setError(t('pg.error_leaving_date'));
       return;
     }
     setSubmitting(true);
@@ -57,12 +59,12 @@ function NoticeForm({ tenant, settings }: { tenant: PgTenantProfile; settings: P
       {error ? <ErrorBanner message={error} /> : null}
       <TenantSummary tenant={tenant} />
       <Card
-        title="Leaving Date"
-        subtitle={`They keep the bed and pay rent until then. No bills are made after it. Your notice period is ${settings.notice_period_days} days.`}>
-        <DateField label="Leaving On" required value={leaveDate} onChange={setLeaveDate} />
-        <TextField label="Reason (Optional)" placeholder="e.g. Moving to another city" value={reason} onChangeText={setReason} />
+        title={t('pg.leaving_date')}
+        subtitle={t('pg.notice_note', { days: settings.notice_period_days })}>
+        <DateField label={t('pg.leaving_on')} required value={leaveDate} onChange={setLeaveDate} />
+        <TextField label={t('pg.reason_optional')} placeholder={t('pg.reason_placeholder')} value={reason} onChangeText={setReason} />
       </Card>
-      <Button title="Save Notice" icon="calendar" loading={submitting} onPress={submit} />
+      <Button title={t('pg.save_notice')} icon="calendar" loading={submitting} onPress={submit} />
     </Screen>
   );
 }

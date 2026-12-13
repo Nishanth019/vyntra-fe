@@ -11,6 +11,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useTenant } from '@/hooks/use-tenant';
 import { api, ApiError, type PgRoom, type PgSettings, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 
 /** A past tenant coming back: a new stay on a bed, with its own first bill. */
 export default function MoveInScreen() {
@@ -23,6 +24,7 @@ export default function MoveInScreen() {
 }
 
 function MoveInForm({ tenant, rooms, settings }: { tenant: PgTenantProfile; rooms: PgRoom[]; settings: PgSettings }) {
+  const t = useT();
   const { account } = useBusiness();
   const [stay, setStay] = useState(() => initialStay(settings, rooms));
   const [errors, setErrors] = useState<StayErrors>({});
@@ -53,7 +55,7 @@ function MoveInForm({ tenant, rooms, settings }: { tenant: PgTenantProfile; room
       <StayFields values={stay} onChange={setStay} errors={errors} rooms={rooms} />
       {/* Repeated by the button: on a long form the one at the top is out of sight. */}
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Button title="Move In" icon="login" loading={submitting} onPress={submit} />
+      <Button title={t('pg.move_in')} icon="login" loading={submitting} onPress={submit} />
     </Screen>
   );
 }

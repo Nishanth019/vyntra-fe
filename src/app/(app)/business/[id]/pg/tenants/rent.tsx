@@ -17,6 +17,7 @@ import { api, ApiError, type PgTenantProfile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { isValidISODate, toISODate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 export default function RecordRentScreen() {
   const { data: tenant, error, retry } = useTenant();
@@ -26,6 +27,7 @@ export default function RecordRentScreen() {
 
 function RentForm({ tenant }: { tenant: PgTenantProfile }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const today = toISODate(new Date());
   const due = Number(tenant.total_due);
@@ -40,9 +42,9 @@ function RentForm({ tenant }: { tenant: PgTenantProfile }) {
 
   async function submit() {
     const next: typeof errors = {};
-    if (!(Number(amount) > 0)) next.amount = 'Enter the amount received.';
-    if (!isValidISODate(date)) next.date = 'Choose the payment date.';
-    else if (date > today) next.date = "Payment date can't be in the future.";
+    if (!(Number(amount) > 0)) next.amount = t('pg.error_amount_received');
+    if (!isValidISODate(date)) next.date = t('pg.error_payment_date');
+    else if (date > today) next.date = t('pg.error_future_date');
     setErrors(next);
     setFormError('');
     if (Object.keys(next).length) return;
@@ -74,7 +76,7 @@ function RentForm({ tenant }: { tenant: PgTenantProfile }) {
       <TenantSummary tenant={tenant} />
       <Card>
         <TextField
-          label="Amount Received (₹)"
+          label={t('pg.amount_received')}
           icon="rupee"
           placeholder="0"
           keyboardType="decimal-pad"
@@ -87,12 +89,12 @@ function RentForm({ tenant }: { tenant: PgTenantProfile }) {
         />
         <Text style={[styles.note, { color: extra > 0 ? theme.success : theme.textSecondary }]}>
           {extra > 0
-            ? `${formatMoney(extra)} more than what's due is kept as advance for the next bill.`
-            : 'Pays the oldest unpaid bill first.'}
+            ? t('pg.extra_advance', { amount: formatMoney(extra) })
+            : t('pg.pays_oldest_first')}
         </Text>
         <PaymentMethodPicker value={method} onChange={setMethod} />
         <DateField
-          label="Payment Date"
+          label={t('pg.payment_date')}
           value={date}
           onChange={(value) => {
             setDate(value);
@@ -102,16 +104,16 @@ function RentForm({ tenant }: { tenant: PgTenantProfile }) {
           maximumDate={new Date()}
         />
         <TextField
-          label="Transaction Reference (Optional)"
+          label={t('pg.transaction_reference')}
           icon="document"
-          placeholder="e.g. UPI ref, cheque no."
+          placeholder={t('pg.reference_placeholder')}
           autoCapitalize="characters"
           value={reference}
           onChangeText={setReference}
         />
-        <TextField label="Notes (Optional)" placeholder="Add any notes here..." multiline maxLength={200} value={notes} onChangeText={setNotes} />
+        <TextField label={t('pg.notes_optional')} placeholder={t('pg.notes_placeholder')} multiline maxLength={200} value={notes} onChangeText={setNotes} />
       </Card>
-      <Button title="Record Rent" icon="checkCircle" loading={submitting} onPress={submit} />
+      <Button title={t('pg.record_rent')} icon="checkCircle" loading={submitting} onPress={submit} />
     </Screen>
   );
 }
