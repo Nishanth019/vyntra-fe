@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api, type AppNotification } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatDate, formatTime, toISODate } from '@/lib/dates';
+import { useT } from '@/lib/i18n';
 import { openNotificationTarget } from '@/lib/notification-target';
 
 const TYPE_STYLES: Record<string, { icon: IconName; tone: Tone }> = {
@@ -31,6 +32,7 @@ const TYPE_STYLES: Record<string, { icon: IconName; tone: Tone }> = {
 export default function NotificationsScreen() {
   const theme = useTheme();
   const { account } = useBusiness();
+  const t = useT();
 
   const fetchPage = useCallback((page: number) => api.notifications(account.id, page), [account.id]);
   const list = usePaginatedList(fetchPage);
@@ -48,7 +50,7 @@ export default function NotificationsScreen() {
   return (
     <>
       <Stack.Screen
-        options={{ headerRight: () => <HeaderButton icon="check" label="Mark all as read" onPress={markAllRead} /> }}
+        options={{ headerRight: () => <HeaderButton icon="check" label={t('notifications.mark_all_read')} onPress={markAllRead} /> }}
       />
       {list.error ? (
         <View style={styles.error}>
@@ -70,8 +72,8 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="bell"
-              title="No notifications yet"
-              message="Plan expiries, dues, birthdays and daily summaries will show up here."
+              title={t('notifications.empty_title')}
+              message={t('notifications.empty_message')}
             />
           }
         />

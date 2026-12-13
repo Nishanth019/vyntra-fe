@@ -14,7 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { SubscriptionInfo } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { initials } from '@/lib/format';
-import { LANGUAGES, useLanguage, useT } from '@/lib/i18n';
+import { LANGUAGES, useLanguage, useT, type Params } from '@/lib/i18n';
 import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { isPg } from '@/lib/pg';
@@ -29,6 +29,7 @@ type SideMenuProps = {
 
 export function SideMenu({ visible, onClose }: SideMenuProps) {
   const theme = useTheme();
+  const t = useT();
 
   // Slides in from the left each time it opens.
   const [slide] = useState(() => new Animated.Value(-PANEL_WIDTH));
@@ -54,7 +55,7 @@ export function SideMenu({ visible, onClose }: SideMenuProps) {
           style={[styles.panel, { height, backgroundColor: theme.background, transform: [{ translateX: slide }] }]}>
           <MenuPanel onClose={onClose} />
         </Animated.View>
-        <Pressable accessibilityLabel="Close menu" style={styles.backdrop} onPress={onClose} />
+        <Pressable accessibilityLabel={t('menu.close')} style={styles.backdrop} onPress={onClose} />
       </View>
     </Modal>
   );
@@ -121,7 +122,7 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
           accessibilityRole="button"
           onPress={() => go('/profile')}
           style={({ pressed }) => [styles.viewProfile, pressed && styles.pressed]}>
-          <Text style={[styles.viewProfileText, { color: theme.onPrimary }]}>View Profile</Text>
+          <Text style={[styles.viewProfileText, { color: theme.onPrimary }]}>{t('menu.view_profile')}</Text>
           <Icon name="chevronRight" color={theme.onPrimary} size={14} />
         </Pressable>
       </View>
@@ -129,7 +130,7 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
 
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Switch organisation"
+      accessibilityLabel={t('menu.switch_organisation')}
       accessibilityState={{ expanded: switching }}
       onPress={() => setSwitching((open) => !open)}
       style={({ pressed }) => [
@@ -138,24 +139,24 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
         pressed && styles.pressed,
       ]}>
       <Text style={[styles.businessStripText, { color: theme.primary }]} numberOfLines={2}>
-        {account.name} · ID {account.id}
+        {t('menu.business_id', { name: account.name, id: account.id })}
       </Text>
       <Icon name={switching ? 'chevronUp' : 'chevronDown'} color={theme.primary} size={20} />
     </Pressable>
 
     <ScrollView style={styles.flex} contentContainerStyle={styles.items}>
-      <Section title="Manage">
+      <Section title={t('menu.section_manage')}>
         <MenuRow
           icon="store"
           title={account.name}
-          subtitle="Organisation settings"
+          subtitle={t('menu.organisation_settings')}
           active={at('/settings')}
                 onPress={() => go({ pathname: '/business/[id]/settings', params })}
         />
         <MenuRow
           icon="swap"
-          title="Switch Business"
-          subtitle="Open or add an organisation"
+          title={t('menu.switch_business')}
+          subtitle={t('menu.switch_business_sub')}
           trailing={switching ? 'chevronUp' : 'chevronDown'}
           onPress={() => setSwitching((open) => !open)}
         />
@@ -163,128 +164,128 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
       </Section>
 
       {pg ? (
-        <Section title="Operations">
+        <Section title={t('menu.section_operations')}>
           <MenuRow
             icon="dashboard"
-            title="Dashboard"
-            subtitle="Beds, rent and money"
+            title={t('menu.dashboard')}
+            subtitle={t('menu.pg_dashboard_sub')}
             active={at('')}
             onPress={() => tab({ pathname: '/business/[id]', params })}
           />
           <MenuRow
             icon="people"
-            title="Tenants"
-            subtitle="Add, move in and check out"
+            title={t('menu.tenants')}
+            subtitle={t('menu.tenants_sub')}
             active={at('/members')}
             onPress={() => tab({ pathname: '/business/[id]/members', params })}
           />
           <MenuRow
             icon="bed"
-            title="Rooms & Beds"
-            subtitle="Who is on which bed"
+            title={t('menu.rooms_beds')}
+            subtitle={t('menu.rooms_beds_sub')}
             active={at('/rooms')}
             onPress={() => tab({ pathname: '/business/[id]/rooms', params })}
           />
           <MenuRow
             icon="card"
-            title="Rent Due"
-            subtitle="Who owes rent"
+            title={t('menu.rent_due')}
+            subtitle={t('menu.rent_due_sub')}
             onPress={() => tab({ pathname: '/business/[id]/members', params: { ...params, filter: 'dues' } })}
           />
           <MenuRow
             icon="wallet"
-            title="Expenses"
-            subtitle="What the PG spends"
+            title={t('menu.expenses')}
+            subtitle={t('menu.pg_expenses_sub')}
             active={at('/expenses')}
             onPress={() => go({ pathname: '/business/[id]/expenses', params })}
           />
           <MenuRow
             icon="staff"
-            title="Manage Staff"
-            subtitle="Wardens, cooks & more"
+            title={t('menu.manage_staff')}
+            subtitle={t('menu.pg_staff_sub')}
             active={at('/staff')}
             onPress={() => go({ pathname: '/business/[id]/staff', params })}
           />
           <MenuRow
             icon="money"
-            title="Staff Salaries"
-            subtitle="Pay and track salaries"
+            title={t('menu.staff_salaries')}
+            subtitle={t('menu.staff_salaries_sub')}
             active={at('/staff/salaries')}
             onPress={() => go({ pathname: '/business/[id]/staff/salaries', params })}
           />
           {account.access?.is_owner ? (
             <MenuRow
               icon="admin"
-              title="Manage Admins"
-              subtitle="Who can log in to this business"
+              title={t('menu.manage_admins')}
+              subtitle={t('menu.manage_admins_sub')}
               active={at('/admins')}
               onPress={() => go({ pathname: '/business/[id]/admins', params })}
             />
           ) : null}
           <MenuRow
             icon="settings"
-            title="PG Settings"
-            subtitle="Notice period, UPI ID, rules"
+            title={t('menu.pg_settings')}
+            subtitle={t('menu.pg_settings_sub')}
             active={at('/pg/settings')}
             onPress={() => go({ pathname: '/business/[id]/pg/settings', params })}
           />
         </Section>
       ) : (
       <>
-      <Section title="Operations">
+      <Section title={t('menu.section_operations')}>
         <MenuRow
           icon="dashboard"
-          title="Dashboard"
-          subtitle="Today at a glance"
+          title={t('menu.dashboard')}
+          subtitle={t('menu.gym_dashboard_sub')}
           active={at('')}
                 onPress={() => tab({ pathname: '/business/[id]', params })}
         />
         <MenuRow
           icon="plans"
-          title="Membership Plans"
-          subtitle="Prices and durations"
+          title={t('menu.plans')}
+          subtitle={t('menu.plans_sub')}
           active={at('/plans')}
                 onPress={() => go({ pathname: '/business/[id]/plans', params })}
         />
         <MenuRow
           icon="people"
-          title="Add / Manage Members"
-          subtitle="Add, edit & track members"
+          title={t('menu.members')}
+          subtitle={t('menu.members_sub')}
           active={at('/members')}
                 onPress={() => tab({ pathname: '/business/[id]/members', params })}
         />
         <MenuRow
           icon="report"
-          title="Insights"
-          subtitle="Graphs & reports"
+          title={t('menu.insights')}
+          subtitle={t('menu.insights_sub')}
           active={at('/insights')}
                 onPress={() => tab({ pathname: '/business/[id]/insights', params })}
         />
         <MenuRow
           icon="checkIn"
-          title="Attendance"
-          subtitle="Track member attendance"
+          title={t('menu.attendance')}
+          subtitle={t('menu.attendance_sub')}
           active={at('/attendance')}
                 onPress={() => go({ pathname: '/business/[id]/attendance', params })}
         />
         <MenuRow
           icon="staff"
-          title="Manage Staff"
-          subtitle="Trainers, front desk & more"
+          title={t('menu.manage_staff')}
+          subtitle={t('menu.gym_staff_sub')}
           active={at('/staff')}
                 onPress={() => go({ pathname: '/business/[id]/staff', params })}
         />
         <MenuRow
           icon="wallet"
-          title="Expenses"
-          subtitle="Rent, bills & other costs"
+          title={t('menu.expenses')}
+          subtitle={t('menu.gym_expenses_sub')}
           active={at('/expenses')}
           onPress={() => go({ pathname: '/business/[id]/expenses', params })}
         />
         <MenuRow
           icon="money"
-          title="Staff Salaries"
-          subtitle="Pay and track salaries"
+          title={t('menu.staff_salaries')}
+          subtitle={t('menu.staff_salaries_sub')}
           active={at('/staff/salaries')}
           onPress={() => go({ pathname: '/business/[id]/staff/salaries', params })}
         />
@@ -292,19 +293,19 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
         {account.access?.is_owner ? (
           <MenuRow
             icon="admin"
-            title="Manage Admins"
-            subtitle="Who can log in to this business"
+            title={t('menu.manage_admins')}
+            subtitle={t('menu.manage_admins_sub')}
             active={at('/admins')}
             onPress={() => go({ pathname: '/business/[id]/admins', params })}
           />
         ) : null}
       </Section>
 
-      <Section title="Reports">
+      <Section title={t('menu.section_reports')}>
         <MenuRow
           icon="report"
-          title="Attendance Report"
-          subtitle="A member's visit history"
+          title={t('menu.attendance_report')}
+          subtitle={t('menu.attendance_report_sub')}
           active={at('/attendance/report')}
                 onPress={() => go({ pathname: '/business/[id]/attendance/report', params })}
         />
@@ -313,44 +314,54 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
       </>
       )}
 
-      <Section title="Notifications">
+      <Section title={t('menu.section_notifications')}>
         <MenuRow
           icon="bell"
-          title="Notifications"
-          subtitle="Reminders, summaries & alerts"
+          title={t('menu.notifications')}
+          subtitle={t('menu.notifications_sub')}
           active={at('/notifications')}
                 onPress={() => go({ pathname: '/business/[id]/notifications', params })}
         />
         <MenuRow
           icon="settings"
-          title="Notification Settings"
-          subtitle="Choose what you're told about"
+          title={t('menu.notification_settings')}
+          subtitle={t('menu.notification_settings_sub')}
           active={at('/notification-settings')}
                 onPress={() => go({ pathname: '/business/[id]/notification-settings', params })}
         />
       </Section>
 
-      <Section title="More">
-        <MenuRow icon="person" title="My Profile" subtitle="Details & password" onPress={() => go('/profile')} />
+      <Section title={t('menu.section_more')}>
+        <MenuRow
+          icon="person"
+          title={t('menu.my_profile')}
+          subtitle={t('menu.my_profile_sub')}
+          onPress={() => go('/profile')}
+        />
         <MenuRow
           icon="crown"
-          title="Subscription"
-          subtitle={subscriptionLabel(subscription)}
+          title={t('menu.subscription')}
+          subtitle={subscriptionLabel(subscription, t)}
           active={pathname === '/subscription'}
           onPress={() => go('/subscription')}
         />
-        <MenuRow icon="help" title="Need Help?" subtitle="FAQs" onPress={() => go('/help')} />
-        <MenuRow icon="support" title="Contact Us" subtitle="Report your query or issue" onPress={() => go('/contact')} />
+        <MenuRow icon="help" title={t('menu.need_help')} subtitle={t('menu.need_help_sub')} onPress={() => go('/help')} />
+        <MenuRow
+          icon="support"
+          title={t('menu.contact')}
+          subtitle={t('menu.contact_sub')}
+          onPress={() => go('/contact')}
+        />
         <MenuRow
           icon="shield"
-          title="Privacy Policy"
-          subtitle="How your data is handled"
+          title={t('menu.privacy')}
+          subtitle={t('menu.privacy_sub')}
           onPress={() => {
             close();
             WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL);
           }}
         />
-        <MenuRow icon="palette" title="Theme" subtitle="Your app mode" onPress={() => go('/appearance')} />
+        <MenuRow icon="palette" title={t('menu.theme')} subtitle={t('menu.theme_sub')} onPress={() => go('/appearance')} />
         <MenuRow
           icon="globe"
           title={t('language.screen_title')}
@@ -358,7 +369,13 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
           active={pathname === '/app-language'}
           onPress={() => go('/app-language')}
         />
-        <MenuRow icon="logout" title="Logout" subtitle="Sign out safely" tone="danger" onPress={signOut} />
+        <MenuRow
+          icon="logout"
+          title={t('menu.logout')}
+          subtitle={t('menu.logout_sub')}
+          tone="danger"
+          onPress={signOut}
+        />
       </Section>
     </ScrollView>
 
@@ -367,23 +384,25 @@ function MenuPanel({ onClose = () => {} }: { onClose?: () => void }) {
         styles.footer,
         { color: theme.textSecondary, borderColor: theme.border, paddingBottom: insets.bottom + Spacing.three },
       ]}>
-      Manaze · v{Constants.expoConfig?.version}
+      {t('menu.version', { version: Constants.expoConfig?.version ?? '' })}
     </Text>
     </>
   );
 }
 
-function subscriptionLabel(subscription: SubscriptionInfo | null) {
-  if (!subscription) return 'Your plan';
+function subscriptionLabel(subscription: SubscriptionInfo | null, t: (key: string, params?: Params) => string) {
+  if (!subscription) return t('menu.sub_your_plan');
   switch (subscription.state) {
-    case 'TRIAL':
-      return `Free trial · ${subscription.days_left} day${subscription.days_left === 1 ? '' : 's'} left`;
+    case 'TRIAL': {
+      const count = subscription.days_left;
+      return count === 1 ? t('menu.sub_trial_one', { count }) : t('menu.sub_trial_other', { count });
+    }
     case 'EXPIRED':
-      return 'Ended · Renew to keep editing';
+      return t('menu.sub_ended');
     case 'GRACE':
-      return 'Payment pending';
+      return t('menu.sub_payment_pending');
     default:
-      return `${subscription.plan?.name ?? 'Paid'} plan`;
+      return subscription.plan ? t('menu.sub_plan', { name: subscription.plan.name }) : t('menu.sub_paid_plan');
   }
 }
 
@@ -432,7 +451,7 @@ function MenuRow({
         <Text style={[styles.rowTitle, { color: tone === 'danger' ? theme.danger : theme.text }]} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]} numberOfLines={2}>
           {subtitle}
         </Text>
       </View>

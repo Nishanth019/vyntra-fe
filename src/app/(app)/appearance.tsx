@@ -5,20 +5,23 @@ import { IconBadge } from '@/components/ui/icon-badge';
 import { Screen } from '@/components/ui/screen';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 import { setThemePreference, useThemePreference, type ThemePreference } from '@/lib/theme-preference';
 
+/** `title` and `detail` are keys for t(). */
 const OPTIONS: { value: ThemePreference; icon: IconName; title: string; detail: string }[] = [
-  { value: 'system', icon: 'system', title: 'System', detail: 'Match your device setting' },
-  { value: 'light', icon: 'sun', title: 'Light', detail: 'Always use the light theme' },
-  { value: 'dark', icon: 'moon', title: 'Dark', detail: 'Always use the dark theme' },
+  { value: 'system', icon: 'system', title: 'account.theme_system', detail: 'account.theme_system_detail' },
+  { value: 'light', icon: 'sun', title: 'account.theme_light', detail: 'account.theme_light_detail' },
+  { value: 'dark', icon: 'moon', title: 'account.theme_dark', detail: 'account.theme_dark_detail' },
 ];
 
 export default function AppearanceScreen() {
   const theme = useTheme();
   const preference = useThemePreference();
+  const t = useT();
 
   return (
-    <Screen title="Theme" subtitle="Choose how Manaze looks on this device.">
+    <Screen title={t('account.theme_title')} subtitle={t('account.theme_subtitle')}>
       {OPTIONS.map((option) => {
         const selected = option.value === preference;
         return (
@@ -34,8 +37,8 @@ export default function AppearanceScreen() {
             ]}>
             <IconBadge name={option.icon} tone={selected ? 'primary' : 'neutral'} />
             <View style={styles.flex}>
-              <Text style={[styles.title, { color: theme.text }]}>{option.title}</Text>
-              <Text style={[styles.detail, { color: theme.textSecondary }]}>{option.detail}</Text>
+              <Text style={[styles.title, { color: theme.text }]}>{t(option.title)}</Text>
+              <Text style={[styles.detail, { color: theme.textSecondary }]}>{t(option.detail)}</Text>
             </View>
             {selected ? <Icon name="check" color={theme.primary} size={22} /> : null}
           </Pressable>

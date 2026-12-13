@@ -8,6 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import {
   buildUpdate,
   displayPhone,
@@ -20,9 +21,10 @@ import {
   type Switch as SwitchKey,
 } from '@/lib/owner-whatsapp';
 
+/** `title` is a key for t(). */
 const SWITCHES: { key: SwitchKey; title: string }[] = [
-  { key: 'morning', title: 'Morning (8 AM)' },
-  { key: 'evening', title: 'Evening (9 PM)' },
+  { key: 'morning', title: 'notifications.wa_morning' },
+  { key: 'evening', title: 'notifications.wa_evening' },
 ];
 
 /**
@@ -31,6 +33,7 @@ const SWITCHES: { key: SwitchKey; title: string }[] = [
  */
 export function WhatsAppSummaryCard({ businessId }: { businessId: number }) {
   const theme = useTheme();
+  const t = useT();
   const fetcher = useCallback(() => api.getOwnerWhatsApp(businessId), [businessId]);
   // Reloads on focus too, so "On." shows after the owner taps "Yes, it's me" in WhatsApp and comes back.
   const { data: settings, setData } = useResource(fetcher);
@@ -81,17 +84,15 @@ export function WhatsAppSummaryCard({ businessId }: { businessId: number }) {
     }
   }
 
-  const subtitle = "Manaze will send this business's daily summary to this WhatsApp number. Turn off anytime.";
-
   return (
-    <Card title="Summary on WhatsApp" subtitle={subtitle}>
+    <Card title={t('notifications.wa_title')} subtitle={t('notifications.wa_subtitle')}>
       {settings.can_edit ? (
         <View style={styles.phone}>
-          <Text style={[styles.title, { color: theme.text }]}>WhatsApp number</Text>
+          <Text style={[styles.title, { color: theme.text }]}>{t('notifications.wa_number')}</Text>
           <View style={styles.phoneRow}>
             <View style={styles.field}>
               <TextField
-                label="WhatsApp number"
+                label={t('notifications.wa_number')}
                 hideLabel
                 icon="phone"
                 value={text}
@@ -99,19 +100,19 @@ export function WhatsAppSummaryCard({ businessId }: { businessId: number }) {
                   setField(value);
                   setFieldError('');
                 }}
-                placeholder="10-digit mobile"
+                placeholder={t('notifications.wa_placeholder')}
                 keyboardType="phone-pad"
                 autoComplete="tel"
                 textContentType="telephoneNumber"
                 returnKeyType="done"
                 maxLength={16}
                 onSubmitEditing={() => save()}
-                error={fieldError}
+                error={fieldError && t(fieldError)}
               />
             </View>
             {/* Next to the field, so it stays in view above the keyboard on small phones. */}
             <Button
-              title="Save"
+              title={t('common.save')}
               variant="secondary"
               style={styles.save}
               loading={saving && !pending}
@@ -122,27 +123,27 @@ export function WhatsAppSummaryCard({ businessId }: { businessId: number }) {
         </View>
       ) : (
         <Text style={[styles.title, { color: theme.text }]}>
-          {settings.phone ? displayPhone(settings.phone) : 'No number added yet.'}
+          {settings.phone ? displayPhone(settings.phone) : t('notifications.wa_no_number')}
         </Text>
       )}
 
       {SWITCHES.map((option) => (
         <View key={option.key} style={styles.row}>
-          <Text style={[styles.title, styles.text, { color: theme.text }]}>{option.title}</Text>
+          <Text style={[styles.title, styles.text, { color: theme.text }]}>{t(option.title)}</Text>
           <Switch
             value={switches[option.key]}
             disabled={!settings.can_edit || saving}
             onValueChange={(value) => save({ key: option.key, value })}
             trackColor={{ true: theme.primary, false: theme.border }}
             thumbColor={theme.onPrimary}
-            accessibilityLabel={`WhatsApp summary, ${option.title}`}
+            accessibilityLabel={t('notifications.wa_switch_label', { title: t(option.title) })}
           />
         </View>
       ))}
 
       {status ? <Text style={[styles.detail, { color: statusColor ?? theme.textSecondary }]}>{status.text}</Text> : null}
       {settings.can_edit ? null : (
-        <Text style={[styles.detail, { color: theme.textSecondary }]}>Only the owner can change this.</Text>
+        <Text style={[styles.detail, { color: theme.textSecondary }]}>{t('notifications.wa_owner_only')}</Text>
       )}
       {message ? <Text style={[styles.detail, { color: theme.danger }]}>{message}</Text> : null}
     </Card>

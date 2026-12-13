@@ -17,22 +17,26 @@ import { useCheckout, type Checkout } from '@/lib/billing';
 import { confirm } from '@/lib/confirm';
 import { toISODate, formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
+import { useT, type Params } from '@/lib/i18n';
 import { receiptUrl } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { useSubscription } from '@/lib/subscription';
 
+type T = (key: string, params?: Params) => string;
+
+/** `text` and the labels below are keys for t(). */
 const INCLUDED: { icon: IconName; text: string }[] = [
-  { icon: 'people', text: 'Unlimited members, plans and payments' },
-  { icon: 'store', text: 'All your organisations and branches' },
-  { icon: 'admin', text: 'Every admin you add works under your plan' },
-  { icon: 'report', text: 'Insights, reminders and daily summaries' },
+  { icon: 'people', text: 'account.included_members' },
+  { icon: 'store', text: 'account.included_organisations' },
+  { icon: 'admin', text: 'account.included_admins' },
+  { icon: 'report', text: 'account.included_insights' },
 ];
 
 const PROVIDER_LABELS: Record<string, string> = {
-  RAZORPAY: 'Website',
-  GOOGLE_PLAY: 'Google Play',
-  APPLE: 'App Store',
-  MANUAL: 'Free days',
+  RAZORPAY: 'account.provider_website',
+  GOOGLE_PLAY: 'account.provider_google_play',
+  APPLE: 'account.provider_app_store',
+  MANUAL: 'account.provider_free_days',
 };
 
 export default function SubscriptionScreen() {
@@ -66,38 +70,40 @@ function day(value: string | null) {
 
 function StatusHero({ subscription: s }: { subscription: SubscriptionInfo }) {
   const theme = useTheme();
-  const planName = s.plan ? `${s.plan.name} plan` : 'Manaze';
+  const t = useT();
+  const planName = s.plan ? t('account.plan_name', { name: s.plan.name }) : 'Manaze';
+  const count = s.days_left;
 
   const content = {
     TRIAL: {
       icon: 'hourglass' as const,
-      title: 'Free trial',
-      big: `${s.days_left} day${s.days_left === 1 ? '' : 's'} left`,
-      text: `Everything is unlocked until ${day(s.trial_ends_at)}.`,
+      title: t('account.free_trial'),
+      big: count === 1 ? t('account.days_left_one', { count }) : t('account.days_left_other', { count }),
+      text: t('account.trial_text', { date: day(s.trial_ends_at) }),
     },
     ACTIVE: {
       icon: 'verified' as const,
       title: planName,
-      big: 'Active',
-      text: `Renews on ${day(s.current_period_end)}.`,
+      big: t('account.plan_active'),
+      text: t('account.renews_text', { date: day(s.current_period_end) }),
     },
     CANCELLED: {
       icon: 'verified' as const,
       title: planName,
-      big: 'Active',
-      text: `Works until ${day(s.current_period_end)}. It won't renew.`,
+      big: t('account.plan_active'),
+      text: t('account.cancelled_text', { date: day(s.current_period_end) }),
     },
     GRACE: {
       icon: 'warning' as const,
-      title: 'Payment pending',
-      big: 'Renewal failed',
-      text: `We're retrying the payment. Everything works until ${day(s.access_until)}.`,
+      title: t('account.payment_pending'),
+      big: t('account.renewal_failed'),
+      text: t('account.grace_text', { date: day(s.access_until) }),
     },
     EXPIRED: {
       icon: 'lock' as const,
-      title: 'Subscription ended',
-      big: 'Read-only',
-      text: 'Your data is safe. Choose a plan to add and edit again.',
+      title: t('account.subscription_ended'),
+      big: t('account.read_only'),
+      text: t('account.expired_text'),
     },
   }[s.state];
 
@@ -125,14 +131,15 @@ function planDeal(plan: SubscriptionPlan, plans: SubscriptionPlan[]) {
   return { perMonth, saving };
 }
 
-function periodLabel(months: number) {
-  if (months === 1) return 'month';
-  if (months === 12) return 'year';
-  return `${months} months`;
+function periodLabel(months: number, t: T) {
+  if (months === 1) return t('account.period_month');
+  if (months === 12) return t('account.period_year');
+  return t('account.period_months', { count: months });
 }
 
 function ChoosePlan({ subscription, checkout }: { subscription: SubscriptionInfo; checkout: Checkout }) {
   const theme = useTheme();
+  const t = useT();
   const { setSubscription } = useSubscription();
   const plans = subscription.plans;
 
@@ -154,16 +161,16 @@ function ChoosePlan({ subscription, checkout }: { subscription: SubscriptionInfo
         setDone(true);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The payment did not go through. Please try again.');
+      setError(e instanceof Error ? e.message : t('account.payment_failed'));
     } finally {
       setBuying(false);
     }
   }
 
-  const title = subscription.state === 'TRIAL' ? 'Choose your plan' : 'Renew your plan';
+  const title = subscription.state === 'TRIAL' ? t('account.choose_plan') : t('account.renew_plan');
 
   return (
-    <Card title={title} subtitle="Billed automatically each period. Cancel anytime.">
+    <Card title={title} subtitle={t('account.billed_automatically')}>
       <View style={styles.plans}>
         {plans.map((item) => (
           <PlanCard
@@ -182,13 +189,12 @@ function ChoosePlan({ subscription, checkout }: { subscription: SubscriptionInfo
       <PurchaseButton checkout={checkout} plan={plan} buying={buying} onPress={subscribe} />
       {subscription.state === 'TRIAL' && checkout.store ? (
         <Text style={[styles.footnote, { color: theme.textSecondary }]}>
-          Your paid plan starts today. Free days left in the trial are not added.
+          {t('account.trial_footnote')}
         </Text>
       ) : null}
       {subscription.state === 'CANCELLED' && checkout.store ? (
         <Text style={[styles.footnote, { color: theme.textSecondary }]}>
-          Your new plan starts on {day(subscription.current_period_end)}, when your current plan ends. You will not be
-          charged until then.
+          {t('account.cancelled_footnote', { date: day(subscription.current_period_end) })}
         </Text>
       ) : null}
     </Card>
@@ -207,7 +213,8 @@ function PurchaseButton({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  if (!checkout.ready) return <Button title="Loading plans…" loading disabled />;
+  const t = useT();
+  if (!checkout.ready) return <Button title={t('account.loading_plans')} loading disabled />;
   if (!checkout.store || !plan) {
     return (
       <View style={[styles.notice, { backgroundColor: theme.warningSoft }]}>
@@ -217,15 +224,16 @@ function PurchaseButton({
     );
   }
   const price = checkout.prices[plan.code] ?? formatMoney(plan.price);
-  return <Button title={`Subscribe · ${price}`} icon="crown" loading={buying} onPress={onPress} />;
+  return <Button title={t('account.subscribe_price', { price })} icon="crown" loading={buying} onPress={onPress} />;
 }
 
 function SuccessNote() {
   const theme = useTheme();
+  const t = useT();
   return (
     <View style={[styles.notice, { backgroundColor: theme.successSoft }]}>
       <Icon name="checkCircle" color={theme.success} size={18} />
-      <Text style={[styles.noticeText, { color: theme.text }]}>Payment received. Thank you for subscribing!</Text>
+      <Text style={[styles.noticeText, { color: theme.text }]}>{t('account.payment_received')}</Text>
     </View>
   );
 }
@@ -246,6 +254,7 @@ function PlanCard({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const t = useT();
   const { perMonth, saving } = planDeal(plan, plans);
 
   return (
@@ -269,18 +278,20 @@ function PlanCard({
           <Text style={[styles.planName, { color: theme.text }]}>{plan.name}</Text>
           {best ? (
             <View style={[styles.tag, { backgroundColor: theme.primary }]}>
-              <Text style={[styles.tagText, { color: theme.onPrimary }]}>Best value</Text>
+              <Text style={[styles.tagText, { color: theme.onPrimary }]}>{t('account.best_value')}</Text>
             </View>
           ) : null}
         </View>
         <Text style={[styles.planDetail, { color: theme.textSecondary }]}>
-          {plan.months > 1 ? `${formatMoney(Math.round(perMonth))}/month` : 'Pay month by month'}
-          {saving > 0 ? ` · Save ${saving}%` : ''}
+          {plan.months > 1
+            ? t('account.per_month', { price: formatMoney(Math.round(perMonth)) })
+            : t('account.pay_monthly')}
+          {saving > 0 ? ` · ${t('account.save_percent', { percent: saving })}` : ''}
         </Text>
       </View>
       <View style={styles.planPrice}>
         <Text style={[styles.price, { color: theme.text }]}>{storePrice ?? formatMoney(plan.price)}</Text>
-        <Text style={[styles.planDetail, { color: theme.textSecondary }]}>/{periodLabel(plan.months)}</Text>
+        <Text style={[styles.planDetail, { color: theme.textSecondary }]}>/{periodLabel(plan.months, t)}</Text>
       </View>
     </Pressable>
   );
@@ -288,6 +299,7 @@ function PlanCard({
 
 function ManagePlan({ subscription: s, checkout }: { subscription: SubscriptionInfo; checkout: Checkout }) {
   const theme = useTheme();
+  const t = useT();
   const { setSubscription } = useSubscription();
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
@@ -296,9 +308,9 @@ function ManagePlan({ subscription: s, checkout }: { subscription: SubscriptionI
 
   async function cancel() {
     const ok = await confirm(
-      'Turn off auto-renew?',
-      `Your plan keeps working until ${day(s.current_period_end)}. After that your businesses become read-only until you subscribe again.`,
-      'Turn Off',
+      t('account.turn_off_title'),
+      t('account.turn_off_message', { date: day(s.current_period_end) }),
+      t('account.turn_off'),
     );
     if (!ok) return;
     setCancelling(true);
@@ -314,13 +326,13 @@ function ManagePlan({ subscription: s, checkout }: { subscription: SubscriptionI
   }
 
   const rows: { label: string; value: string }[] = [
-    { label: 'Plan', value: `${s.plan.name} · ${formatMoney(s.plan.price)}/${periodLabel(s.plan.months)}` },
-    { label: s.auto_renew ? 'Renews on' : 'Works until', value: day(s.current_period_end) },
-    { label: 'Paid through', value: PROVIDER_LABELS[s.provider ?? ''] ?? '—' },
+    { label: t('account.row_plan'), value: `${s.plan.name} · ${formatMoney(s.plan.price)}/${periodLabel(s.plan.months, t)}` },
+    { label: s.auto_renew ? t('account.row_renews_on') : t('account.row_works_until'), value: day(s.current_period_end) },
+    { label: t('account.row_paid_through'), value: s.provider && PROVIDER_LABELS[s.provider] ? t(PROVIDER_LABELS[s.provider]) : '—' },
   ];
 
   return (
-    <Card title="Your plan">
+    <Card title={t('account.your_plan')}>
       {rows.map((row) => (
         <View key={row.label} style={styles.row}>
           <Text style={[styles.rowLabel, { color: theme.textSecondary }]}>{row.label}</Text>
@@ -330,15 +342,15 @@ function ManagePlan({ subscription: s, checkout }: { subscription: SubscriptionI
       {error ? <ErrorBanner message={error} /> : null}
       {s.auto_renew && s.provider === 'GOOGLE_PLAY' ? (
         Platform.OS === 'android' && checkout.manage ? (
-          <Button title="Manage in Google Play" icon="settings" variant="secondary" onPress={checkout.manage} />
+          <Button title={t('account.manage_google_play')} icon="settings" variant="secondary" onPress={checkout.manage} />
         ) : (
           <Text style={[styles.footnote, { color: theme.textSecondary }]}>
-            Bought in Google Play. Manage or cancel it from the Play Store on your Android phone.
+            {t('account.google_play_note')}
           </Text>
         )
       ) : null}
       {s.auto_renew && s.provider !== 'GOOGLE_PLAY' ? (
-        <Button title="Turn Off Auto-Renew" variant="danger" loading={cancelling} onPress={cancel} />
+        <Button title={t('account.turn_off_auto_renew')} variant="danger" loading={cancelling} onPress={cancel} />
       ) : null}
     </Card>
   );
@@ -346,12 +358,13 @@ function ManagePlan({ subscription: s, checkout }: { subscription: SubscriptionI
 
 function Included() {
   const theme = useTheme();
+  const t = useT();
   return (
-    <Card title="Everything included">
+    <Card title={t('account.everything_included')}>
       {INCLUDED.map((item) => (
         <View key={item.text} style={styles.included}>
           <IconBadge name={item.icon} size={36} />
-          <Text style={[styles.includedText, { color: theme.text }]}>{item.text}</Text>
+          <Text style={[styles.includedText, { color: theme.text }]}>{t(item.text)}</Text>
         </View>
       ))}
     </Card>
@@ -360,30 +373,31 @@ function Included() {
 
 function PaymentHistory({ payments }: { payments: SubscriptionPayment[] }) {
   const theme = useTheme();
+  const t = useT();
   return (
-    <Card title="Payments">
+    <Card title={t('account.payments')}>
       {payments.map((payment) => {
         const period =
           payment.period_start && payment.period_end ? `${day(payment.period_start)} – ${day(payment.period_end)}` : null;
-        const paidWith = payment.method ?? PROVIDER_LABELS[payment.provider] ?? payment.provider;
+        const paidWith = payment.method ?? (PROVIDER_LABELS[payment.provider] ? t(PROVIDER_LABELS[payment.provider]) : payment.provider);
         return (
           <View key={payment.id} style={styles.row}>
             <View style={styles.flex}>
               <Text style={[styles.rowValue, { color: theme.text, textAlign: 'left' }]}>
-                {payment.plan_name ?? 'Plan'} · {paidWith}
+                {payment.plan_name ?? t('account.row_plan')} · {paidWith}
               </Text>
               <Text style={[styles.rowLabel, { color: theme.textSecondary }]}>
-                Paid {day(payment.paid_at)}
-                {period ? ` · for ${period}` : ''}
+                {t('account.paid_on', { date: day(payment.paid_at) })}
+                {period ? ` · ${t('account.paid_for', { period })}` : ''}
               </Text>
             </View>
             <View style={styles.paymentEnd}>
               <Text style={[styles.price, { color: theme.text }]}>{formatMoney(payment.amount)}</Text>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={`Receipt ${payment.receipt_number}`}
+                accessibilityLabel={t('account.receipt_label', { number: payment.receipt_number })}
                 onPress={() => WebBrowser.openBrowserAsync(receiptUrl(payment.receipt_token))}>
-                <Text style={[styles.receiptLink, { color: theme.primary }]}>Receipt</Text>
+                <Text style={[styles.receiptLink, { color: theme.primary }]}>{t('account.receipt')}</Text>
               </Pressable>
             </View>
           </View>

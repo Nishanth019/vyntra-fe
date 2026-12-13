@@ -7,7 +7,9 @@ import { Screen } from '@/components/ui/screen';
 import { EmptyState } from '@/components/ui/states';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
+/** `title` is a key for t(). */
 type Channel = { icon: IconName; tone: Tone; title: string; detail: string; url: string };
 
 // Configured in .env; a channel without a value is hidden. Several phones can be comma-separated.
@@ -16,26 +18,27 @@ const PHONES = (process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? '').split(',').map((pho
 const WHATSAPP = process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP;
 
 const CHANNELS: Channel[] = [
-  EMAIL && { icon: 'mail', tone: 'primary', title: 'Email us', detail: EMAIL, url: `mailto:${EMAIL}` },
-  ...PHONES.map((phone) => ({ icon: 'phone', tone: 'success', title: 'Call us', detail: phone, url: `tel:${phone}` })),
+  EMAIL && { icon: 'mail', tone: 'primary', title: 'account.email_us', detail: EMAIL, url: `mailto:${EMAIL}` },
+  ...PHONES.map((phone) => ({ icon: 'phone', tone: 'success', title: 'account.call_us', detail: phone, url: `tel:${phone}` })),
   WHATSAPP && {
     icon: 'chat',
     tone: 'success',
-    title: 'WhatsApp',
+    title: 'account.whatsapp',
     detail: `+${WHATSAPP}`,
     url: `https://wa.me/${WHATSAPP}`,
   },
 ].filter((channel): channel is Channel => Boolean(channel));
 
 export default function ContactScreen() {
+  const t = useT();
   return (
-    <Screen title="Contact us" subtitle="Questions, issues or feedback? We're happy to help.">
+    <Screen title={t('account.contact_title')} subtitle={t('account.contact_subtitle')}>
       {CHANNELS.length === 0 ? (
         <Card>
           <EmptyState
             icon="support"
-            title="Support isn't set up yet"
-            message="Contact details will appear here once they're configured."
+            title={t('account.support_not_set_up')}
+            message={t('account.support_not_set_up_message')}
           />
         </Card>
       ) : (
@@ -47,6 +50,7 @@ export default function ContactScreen() {
 
 function ChannelRow({ channel }: { channel: Channel }) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <Pressable
@@ -59,7 +63,7 @@ function ChannelRow({ channel }: { channel: Channel }) {
       ]}>
       <IconBadge name={channel.icon} tone={channel.tone} />
       <View style={styles.flex}>
-        <Text style={[styles.title, { color: theme.text }]}>{channel.title}</Text>
+        <Text style={[styles.title, { color: theme.text }]}>{t(channel.title)}</Text>
         <Text style={[styles.detail, { color: theme.textSecondary }]}>{channel.detail}</Text>
       </View>
       <Icon name="chevronRight" color={theme.textSecondary} size={18} />
