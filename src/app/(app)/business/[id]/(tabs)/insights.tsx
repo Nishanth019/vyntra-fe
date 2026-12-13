@@ -22,19 +22,22 @@ import { api, type Insights } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { isValidISODate, parseISODate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { getPeriods, type PeriodKey } from '@/lib/periods';
 
+/** `label` is a words key. */
 const METHODS: Record<string, { label: string; icon: IconName }> = {
-  CASH: { label: 'Cash', icon: 'money' },
-  UPI: { label: 'UPI', icon: 'qr' },
-  CARD: { label: 'Card', icon: 'card' },
-  BANK_TRANSFER: { label: 'Bank', icon: 'bank' },
+  CASH: { label: 'insights.method_cash', icon: 'money' },
+  UPI: { label: 'insights.method_upi', icon: 'qr' },
+  CARD: { label: 'insights.method_card', icon: 'card' },
+  BANK_TRANSFER: { label: 'insights.method_bank', icon: 'bank' },
 };
 
+/** `label` is a words key. */
 const CHART_TYPES: { key: ChartType; label: string }[] = [
-  { key: 'bar', label: 'Bar' },
-  { key: 'line', label: 'Line' },
-  { key: 'table', label: 'Table' },
+  { key: 'bar', label: 'insights.chart_bar' },
+  { key: 'line', label: 'insights.chart_line' },
+  { key: 'table', label: 'insights.chart_table' },
 ];
 
 /** e.g. "Oct 01, 2026". */
@@ -44,6 +47,7 @@ function rangeDate(value: string) {
 
 export default function InsightsScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const wide = useWideLayout();
   const periods = useMemo(() => getPeriods(), []);
@@ -64,8 +68,8 @@ export default function InsightsScreen() {
 
   function applyCustom() {
     const { from, to } = customInput;
-    if (!isValidISODate(from) || !isValidISODate(to)) return setCustomError('Choose both dates.');
-    if (to < from) return setCustomError("End date can't be before the start date.");
+    if (!isValidISODate(from) || !isValidISODate(to)) return setCustomError(t('insights.custom_both_dates'));
+    if (to < from) return setCustomError(t('insights.custom_end_before_start'));
     setCustomError('');
     setCustom({ from, to });
   }
@@ -73,8 +77,8 @@ export default function InsightsScreen() {
   return (
     <>
       <TabHeader
-        title="Insights"
-        subtitle="Track your performance"
+        title={t('insights.title')}
+        subtitle={t('insights.subtitle')}
         action={
           <View style={styles.period}>
             <PeriodPicker periods={periods} value={periodKey} onChange={setPeriodKey} />
@@ -91,14 +95,14 @@ export default function InsightsScreen() {
               <View key={field} style={styles.flex}>
                 <DateField
                   compact
-                  label={field === 'from' ? 'From' : 'To'}
+                  label={field === 'from' ? t('insights.custom_from') : t('insights.custom_to')}
                   value={customInput[field]}
                   onChange={(value) => setCustomInput((current) => ({ ...current, [field]: value }))}
                   maximumDate={new Date()}
                 />
               </View>
             ))}
-            <Button title="Apply" style={styles.apply} onPress={applyCustom} />
+            <Button title={t('insights.custom_apply')} style={styles.apply} onPress={applyCustom} />
           </View>
           {customError ? <Text style={[styles.customError, { color: theme.danger }]}>{customError}</Text> : null}
         </View>
@@ -126,8 +130,10 @@ function Report({
   onChartType: (type: ChartType) => void;
 }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const { summary } = data;
+  const chartTypes = CHART_TYPES.map((item) => ({ ...item, label: t(item.label) }));
   const collections = Number(summary.collections.value);
 
   return (
@@ -135,14 +141,14 @@ function Report({
       <View style={styles.grid}>
         <View style={styles.row}>
           <Kpi
-            label="Collections"
+            label={t('insights.collections')}
             value={formatMoney(collections)}
             icon="rupee"
             tone="primary"
             footer={<Change value={change(collections, Number(summary.collections.previous))} />}
           />
           <Kpi
-            label="New Members"
+            label={t('insights.new_members')}
             value={summary.new_members.value}
             icon="personAdd"
             tone="primary"
@@ -151,14 +157,14 @@ function Report({
         </View>
         <View style={styles.row}>
           <Kpi
-            label="Renewals"
+            label={t('insights.renewals')}
             value={summary.renewals.value}
             icon="renew"
             tone="success"
             footer={<Change value={change(summary.renewals.value, summary.renewals.previous)} />}
           />
           <Kpi
-            label="Expired"
+            label={t('insights.expired')}
             value={summary.expired.value}
             icon="clock"
             tone="danger"
@@ -167,47 +173,47 @@ function Report({
         </View>
         <View style={styles.row}>
           <Kpi
-            label="Check-ins"
+            label={t('insights.check_ins')}
             value={summary.attendance.value}
             icon="checkIn"
             tone="accent"
             footer={<Change value={change(summary.attendance.value, summary.attendance.previous)} />}
           />
-          <Kpi label="Active Members" value={data.live_members} icon="userGroup" tone="primary" footer={<Hint text="Right now" />} />
+          <Kpi label={t('insights.active_members')} value={data.live_members} icon="userGroup" tone="primary" footer={<Hint text={t('insights.right_now')} />} />
         </View>
         <View style={styles.row}>
           <Kpi
-            label="Renewal Rate"
+            label={t('insights.renewal_rate')}
             value={data.renewal_rate === null ? '—' : `${data.renewal_rate}%`}
             icon="pieChart"
             tone="success"
-            footer={<Hint text="Of plans that ended" />}
+            footer={<Hint text={t('insights.renewal_rate_hint')} />}
           />
           <Kpi
-            label="Outstanding Dues"
+            label={t('insights.outstanding_dues')}
             value={formatMoney(data.outstanding_dues)}
             icon="card"
             tone="danger"
-            footer={<Hint text="Right now" />}
+            footer={<Hint text={t('insights.right_now')} />}
           />
         </View>
       </View>
 
-      <Segmented options={CHART_TYPES} value={chartType} onChange={onChartType} />
+      <Segmented options={chartTypes} value={chartType} onChange={onChartType} />
 
       <ChartCard
-        title="Collections"
+        title={t('insights.collections')}
         total={formatMoney(collections)}
         change={change(collections, Number(summary.collections.previous))}>
         <TrendChart
           type={chartType}
           data={data.series.map((bucket) => ({ label: bucket.label, values: [Number(bucket.collections)] }))}
-          series={[{ name: 'Collections', color: theme.primary }]}
+          series={[{ name: t('insights.collections'), color: theme.primary }]}
           formatValue={formatMoney}
         />
       </ChartCard>
 
-      <ChartCard title="Members">
+      <ChartCard title={t('insights.members_chart')}>
         <TrendChart
           type={chartType}
           data={data.series.map((bucket) => ({
@@ -215,29 +221,29 @@ function Report({
             values: [bucket.new_members, bucket.renewals, bucket.expired],
           }))}
           series={[
-            { name: 'New', color: theme.primary },
-            { name: 'Renewed', color: theme.success },
-            { name: 'Expired', color: theme.danger },
+            { name: t('insights.series_new'), color: theme.primary },
+            { name: t('insights.series_renewed'), color: theme.success },
+            { name: t('insights.series_expired'), color: theme.danger },
           ]}
         />
       </ChartCard>
 
       <ChartCard
-        title="Check-ins"
+        title={t('insights.check_ins')}
         total={String(summary.attendance.value)}
         change={change(summary.attendance.value, summary.attendance.previous)}>
         <TrendChart
           type={chartType}
           data={data.series.map((bucket) => ({ label: bucket.label, values: [bucket.attendance] }))}
-          series={[{ name: 'Check-ins', color: theme.accent }]}
+          series={[{ name: t('insights.check_ins'), color: theme.accent }]}
         />
       </ChartCard>
 
-      <Card title="Payment Methods">
+      <Card title={t('insights.payment_methods')}>
         <ShareBars
           color={theme.success}
           rows={data.payment_methods.map((row) => ({
-            label: METHODS[row.method]?.label ?? row.method,
+            label: METHODS[row.method] ? t(METHODS[row.method].label) : row.method,
             icon: METHODS[row.method]?.icon ?? 'money',
             tone: 'success',
             value: Number(row.total),
@@ -246,7 +252,7 @@ function Report({
         />
       </Card>
 
-      <Card title="Plans Sold" subtitle="New joins and renewals that started in this period.">
+      <Card title={t('insights.plans_sold')} subtitle={t('insights.plans_sold_hint')}>
         <ShareBars
           color={theme.primary}
           rows={data.plans.map((row) => ({
@@ -259,12 +265,12 @@ function Report({
         />
       </Card>
 
-      <Card title="Top Dues">
+      <Card title={t('insights.top_dues')}>
         {data.top_dues.length === 0 ? (
           <View style={styles.noDues}>
             <IconBadge name="checkCircle" tone="success" size={60} />
-            <Text style={[styles.noDuesTitle, { color: theme.text }]}>No pending dues 🎉</Text>
-            <Text style={[styles.noDuesText, { color: theme.textSecondary }]}>All members are up to date!</Text>
+            <Text style={[styles.noDuesTitle, { color: theme.text }]}>{t('insights.no_dues_title')}</Text>
+            <Text style={[styles.noDuesText, { color: theme.textSecondary }]}>{t('insights.no_dues_text')}</Text>
           </View>
         ) : (
           data.top_dues.map((row, i) => (
@@ -378,7 +384,7 @@ const styles = StyleSheet.create({
   },
   apply: {
     height: 54,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.two,
   },
   customError: {
     fontSize: 13,

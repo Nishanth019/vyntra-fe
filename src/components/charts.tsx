@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { IconBadge, type Tone } from '@/components/ui/icon-badge';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
 export type ChartType = 'bar' | 'line' | 'table';
 
@@ -26,6 +27,7 @@ const MAX_LABELS = 6;
 /** A period chart drawn as stacked bars, lines, or a table. */
 export function TrendChart({ type, data, series, formatValue = String }: TrendChartProps) {
   const theme = useTheme();
+  const t = useT();
   const [width, setWidth] = useState(0);
   const total = data.reduce((sum, bar) => sum + bar.values.reduce((a, b) => a + b, 0), 0);
 
@@ -33,7 +35,7 @@ export function TrendChart({ type, data, series, formatValue = String }: TrendCh
     <View style={styles.chart}>
       {series.length > 1 ? <Legend series={series} /> : null}
       {total === 0 ? (
-        <Text style={[styles.empty, { color: theme.textSecondary }]}>No data for this period</Text>
+        <Text style={[styles.empty, { color: theme.textSecondary }]}>{t('insights.no_data')}</Text>
       ) : type === 'table' ? (
         <Table data={data} series={series} formatValue={formatValue} />
       ) : (
@@ -130,6 +132,7 @@ function Plot({ type, width, data, series, formatValue }: Required<TrendChartPro
 
 function Table({ data, series, formatValue }: Omit<Required<TrendChartProps>, 'type'>) {
   const theme = useTheme();
+  const t = useT();
   // Empty periods are left out.
   const rows = data.filter((row) => row.values.some(Boolean));
   const totals = series.map((_, s) => data.reduce((sum, row) => sum + row.values[s], 0));
@@ -137,7 +140,7 @@ function Table({ data, series, formatValue }: Omit<Required<TrendChartProps>, 't
   return (
     <View>
       <View style={[styles.tableRow, { borderColor: theme.border }]}>
-        <Text style={[styles.cellLabel, styles.headerCell, { color: theme.textSecondary }]}>Period</Text>
+        <Text style={[styles.cellLabel, styles.headerCell, { color: theme.textSecondary }]}>{t('insights.table_period')}</Text>
         {series.map((item) => (
           <Text key={item.name} style={[styles.cell, styles.headerCell, { color: item.color }]} numberOfLines={1}>
             {item.name}
@@ -155,7 +158,7 @@ function Table({ data, series, formatValue }: Omit<Required<TrendChartProps>, 't
         </View>
       ))}
       <View style={styles.tableRow}>
-        <Text style={[styles.cellLabel, styles.headerCell, { color: theme.text }]}>Total</Text>
+        <Text style={[styles.cellLabel, styles.headerCell, { color: theme.text }]}>{t('insights.table_total')}</Text>
         {totals.map((value, s) => (
           <Text key={s} style={[styles.cell, styles.headerCell, { color: theme.text }]}>
             {formatValue(value)}
@@ -194,10 +197,11 @@ type ShareRow = { label: string; value: number; detail: string; icon: IconName; 
 /** Each row's share of the total as a bar, e.g. collections per payment method. */
 export function ShareBars({ rows, color }: { rows: ShareRow[]; color: string }) {
   const theme = useTheme();
+  const t = useT();
   const total = rows.reduce((sum, row) => sum + row.value, 0);
 
   if (rows.length === 0) {
-    return <Text style={[styles.empty, { color: theme.textSecondary }]}>No data for this period</Text>;
+    return <Text style={[styles.empty, { color: theme.textSecondary }]}>{t('insights.no_data')}</Text>;
   }
   return (
     <View style={styles.shares}>
@@ -228,13 +232,16 @@ export function ShareBars({ rows, color }: { rows: ShareRow[]; color: string }) 
 /** Up / down change against the previous period, e.g. "+12%" in green. */
 export function Change({ value, lowerIsBetter = false }: { value: number | null; lowerIsBetter?: boolean }) {
   const theme = useTheme();
-  if (value === 0) return <Text style={[styles.change, { color: theme.textSecondary }]}>No change</Text>;
+  const t = useT();
+  if (value === 0) return <Text style={[styles.change, { color: theme.textSecondary }]}>{t('insights.no_change')}</Text>;
   const up = value === null || value > 0;
   const color = up !== lowerIsBetter ? theme.success : theme.danger;
 
   return (
     <View style={styles.changeRow}>
-      <Text style={[styles.change, { color }]}>{value === null ? 'New' : `${up ? '+' : '−'}${Math.abs(value)}%`}</Text>
+      <Text style={[styles.change, { color }]}>{value === null
+          ? t('insights.change_new')
+          : t(up ? 'insights.change_up' : 'insights.change_down', { percent: Math.abs(value) })}</Text>
       <Icon name={up ? 'trendUp' : 'trendDown'} color={color} size={14} />
     </View>
   );

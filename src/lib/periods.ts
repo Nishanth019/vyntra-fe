@@ -13,7 +13,8 @@ export type PeriodKey =
   | 'yesterday'
   | 'custom';
 
-export type Period = { key: PeriodKey; label: string; from: string; to: string };
+/** `labelKey` is a words key (e.g. `insights.period_this_month`), translated where it is shown. */
+export type Period = { key: PeriodKey; labelKey: string; from: string; to: string };
 
 /** Report periods relative to today (weeks start on Monday). "Custom" starts as this month. */
 export function getPeriods(today = new Date()): Period[] {
@@ -21,24 +22,24 @@ export function getPeriods(today = new Date()): Period[] {
   const m = today.getMonth();
   const monday = addDays(today, -((today.getDay() + 6) % 7));
   const quarter = Math.floor(m / 3) * 3;
-  const range = (key: PeriodKey, label: string, from: Date, to: Date) => ({
+  const range = (key: PeriodKey, labelKey: string, from: Date, to: Date) => ({
     key,
-    label,
+    labelKey,
     from: toISODate(from),
     to: toISODate(to),
   });
 
   return [
-    range('thisMonth', 'This Month', new Date(y, m, 1), today),
-    range('lastMonth', 'Last Month', new Date(y, m - 1, 1), new Date(y, m, 0)),
-    range('thisWeek', 'This Week', monday, today),
-    range('lastWeek', 'Last Week', addDays(monday, -7), addDays(monday, -1)),
-    range('thisQuarter', 'This Quarter', new Date(y, quarter, 1), today),
-    range('lastQuarter', 'Last Quarter', new Date(y, quarter - 3, 1), new Date(y, quarter, 0)),
-    range('thisYear', 'This Year', new Date(y, 0, 1), today),
-    range('lastYear', 'Last Year', new Date(y - 1, 0, 1), new Date(y - 1, 11, 31)),
-    range('today', 'Today', today, today),
-    range('yesterday', 'Yesterday', addDays(today, -1), addDays(today, -1)),
-    range('custom', 'Custom', new Date(y, m, 1), today),
+    range('thisMonth', 'insights.period_this_month', new Date(y, m, 1), today),
+    range('lastMonth', 'insights.period_last_month', new Date(y, m - 1, 1), new Date(y, m, 0)),
+    range('thisWeek', 'insights.period_this_week', monday, today),
+    range('lastWeek', 'insights.period_last_week', addDays(monday, -7), addDays(monday, -1)),
+    range('thisQuarter', 'insights.period_this_quarter', new Date(y, quarter, 1), today),
+    range('lastQuarter', 'insights.period_last_quarter', new Date(y, quarter - 3, 1), new Date(y, quarter, 0)),
+    range('thisYear', 'insights.period_this_year', new Date(y, 0, 1), today),
+    range('lastYear', 'insights.period_last_year', new Date(y - 1, 0, 1), new Date(y - 1, 11, 31)),
+    range('today', 'common.today', today, today),
+    range('yesterday', 'common.yesterday', addDays(today, -1), addDays(today, -1)),
+    range('custom', 'insights.period_custom', new Date(y, m, 1), today),
   ];
 }

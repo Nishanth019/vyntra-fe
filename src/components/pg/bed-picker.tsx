@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { PgBed, PgRoom } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 export type BedChoice = { bed: PgBed; room: PgRoom };
 
@@ -31,6 +32,7 @@ type BedPickerProps = {
 /** A sheet of every free bed, room by room. */
 export function BedPicker({ visible, rooms, onClose, onSelect }: BedPickerProps) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const withFree = rooms.filter((room) => room.beds.some((bed) => !bed.occupant));
 
@@ -38,8 +40,8 @@ export function BedPicker({ visible, rooms, onClose, onSelect }: BedPickerProps)
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.sheet, { backgroundColor: theme.background }]}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: theme.text }]}>Choose a Free Bed</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose}>
+          <Text style={[styles.title, { color: theme.text }]}>{t('rooms.picker_title')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} onPress={onClose}>
             <Icon name="close" color={theme.text} size={24} />
           </Pressable>
         </View>
@@ -47,11 +49,11 @@ export function BedPicker({ visible, rooms, onClose, onSelect }: BedPickerProps)
           {withFree.length === 0 ? (
             <EmptyState
               icon="bed"
-              title="No free beds"
-              message="Every bed is taken. Add a room, or add beds to a room."
+              title={t('rooms.picker_empty_title')}
+              message={t('rooms.picker_empty_text')}
               action={
                 <Button
-                  title="Add Room"
+                  title={t('rooms.add_room')}
                   icon="add"
                   onPress={() => {
                     onClose();
@@ -64,10 +66,11 @@ export function BedPicker({ visible, rooms, onClose, onSelect }: BedPickerProps)
             withFree.map((room) => (
               <View key={room.id} style={[styles.room, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={[styles.roomName, { color: theme.text }]}>
-                  Room {room.room_number}
+                  {t('rooms.room_name', { room: room.room_number })}
                   <Text style={[styles.roomMeta, { color: theme.textSecondary }]}>
                     {'  '}
-                    {room.is_ac ? 'AC' : 'Non-AC'} · {formatMoney(room.rent_per_bed)}/bed
+                    {room.is_ac ? t('rooms.ac') : t('rooms.non_ac')} ·{' '}
+                    {t('rooms.rent_per_bed', { rent: formatMoney(room.rent_per_bed) })}
                   </Text>
                 </Text>
                 <View style={styles.beds}>
@@ -77,7 +80,7 @@ export function BedPicker({ visible, rooms, onClose, onSelect }: BedPickerProps)
                       <Pressable
                         key={bed.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`Room ${room.room_number}, bed ${bed.label}`}
+                        accessibilityLabel={t('rooms.picker_bed_label', { room: room.room_number, bed: bed.label })}
                         onPress={() => {
                           onSelect({ bed, room });
                           onClose();
@@ -88,7 +91,7 @@ export function BedPicker({ visible, rooms, onClose, onSelect }: BedPickerProps)
                           pressed && styles.pressed,
                         ]}>
                         <Icon name="bed" color={theme.success} size={18} />
-                        <Text style={[styles.bedText, { color: theme.success }]}>Bed {bed.label}</Text>
+                        <Text style={[styles.bedText, { color: theme.success }]}>{t('rooms.bed_name', { bed: bed.label })}</Text>
                       </Pressable>
                     ))}
                 </View>

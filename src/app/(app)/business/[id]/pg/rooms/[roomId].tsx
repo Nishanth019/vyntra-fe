@@ -7,9 +7,11 @@ import { useResource } from '@/hooks/use-resource';
 import { api } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { confirm } from '@/lib/confirm';
+import { useT } from '@/lib/i18n';
 
 export default function EditRoomScreen() {
   const { account } = useBusiness();
+  const t = useT();
   const roomId = Number(useLocalSearchParams<{ roomId: string }>().roomId);
   const fetchRoom = useCallback(
     () => api.pgRooms(account.id).then(({ results }) => ({ room: results.find((room) => room.id === roomId) ?? null })),
@@ -19,7 +21,7 @@ export default function EditRoomScreen() {
 
   if (!data) return <LoadingState error={error} onRetry={retry} />;
   const room = data.room;
-  if (!room) return <EmptyState icon="bed" title="Room not found" />;
+  if (!room) return <EmptyState icon="bed" title={t('rooms.not_found')} />;
 
   return (
     <RoomForm
@@ -29,7 +31,11 @@ export default function EditRoomScreen() {
         router.back();
       }}
       onDelete={async () => {
-        const ok = await confirm('Remove room?', `Room ${room.room_number} and its beds will be removed.`, 'Remove');
+        const ok = await confirm(
+          t('rooms.remove_confirm_title'),
+          t('rooms.remove_confirm_text', { room: room.room_number }),
+          t('common.remove'),
+        );
         if (!ok) return;
         await api.deletePgRoom(account.id, room.id);
         router.back();

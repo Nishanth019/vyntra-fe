@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { IconBadge, type Tone } from '@/components/ui/icon-badge';
 import { Radius, shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
 export type Tile = {
   label: string;
@@ -20,9 +21,10 @@ function chunk<T>(items: T[], size: number): T[][] {
   return rows;
 }
 
-export function greeting() {
-  const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+/** The words key of the greeting for the time of day in India: `t(greetingKey(), { name })`. */
+export function greetingKey(now = new Date()) {
+  const hour = new Date(now.getTime() + 330 * 60_000).getUTCHours(); // IST is UTC+5:30 all year
+  return hour < 12 ? 'home.greeting_morning' : hour < 17 ? 'home.greeting_afternoon' : 'home.greeting_evening';
 }
 
 export function HeroButton({ title, icon, solid = false, onPress }: { title: string; icon: IconName; solid?: boolean; onPress: () => void }) {
@@ -39,7 +41,7 @@ export function HeroButton({ title, icon, solid = false, onPress }: { title: str
         pressed && styles.pressed,
       ]}>
       <Icon name={icon} color={color} size={20} />
-      <Text style={[styles.heroButtonText, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[styles.heroButtonText, { color }]} numberOfLines={2}>
         {title}
       </Text>
     </Pressable>
@@ -48,17 +50,18 @@ export function HeroButton({ title, icon, solid = false, onPress }: { title: str
 
 export function SectionTitle({ title, href }: { title: string; href: Href }) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <View style={styles.sectionRow}>
       <Text style={[styles.sectionTitle, { color: theme.text }]}>{title}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`See all ${title}`}
+        accessibilityLabel={t('home.see_all_label', { title })}
         hitSlop={8}
         onPress={() => router.navigate(href)}
         style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}>
-        <Text style={[styles.seeAllText, { color: theme.primary }]}>See all</Text>
+        <Text style={[styles.seeAllText, { color: theme.primary }]}>{t('home.see_all')}</Text>
         <Icon name="chevronRight" color={theme.primary} size={16} />
       </Pressable>
     </View>
@@ -114,14 +117,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one + 2,
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
     borderRadius: Radius.md,
   },
   heroButtonText: {
     flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
+    textAlign: 'center',
   },
   sectionRow: {
     flexDirection: 'row',

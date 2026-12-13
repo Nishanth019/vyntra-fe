@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, type PgRoom, type PgRoomInput } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { AMENITIES } from '@/lib/pg';
 import { FieldError } from '@/components/ui/field-error';
 
@@ -23,6 +24,7 @@ type RoomFormProps = {
 
 export function RoomForm({ room, onSubmit, onDelete }: RoomFormProps) {
   const theme = useTheme();
+  const t = useT();
   const [number, setNumber] = useState(room?.room_number ?? '');
   const [floor, setFloor] = useState(room?.floor ?? '');
   const [isAc, setIsAc] = useState(room?.is_ac ?? false);
@@ -34,11 +36,13 @@ export function RoomForm({ room, onSubmit, onDelete }: RoomFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const taken = room?.beds.filter((bed) => bed.occupant).length ?? 0;
+  // Task 05 turns AMENITIES labels (src/lib/pg.ts) into `pg.*` keys; until then they are English words.
+  const amenityLabel = (label: string) => (label.startsWith('pg.') ? t(label) : label);
 
   async function submit() {
     const next: Record<string, string> = {};
-    if (!number.trim()) next.room_number = 'Enter the room number.';
-    if (!rent.trim() || !(Number(rent) >= 0)) next.rent_per_bed = 'Enter the rent per bed.';
+    if (!number.trim()) next.room_number = t('rooms.form_number_required');
+    if (!rent.trim() || !(Number(rent) >= 0)) next.rent_per_bed = t('rooms.form_rent_required');
     setErrors(next);
     setFormError('');
     if (Object.keys(next).length) return;
@@ -77,14 +81,14 @@ export function RoomForm({ room, onSubmit, onDelete }: RoomFormProps) {
   return (
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Card title="Room">
+      <Card title={t('rooms.form_room')}>
         <View style={styles.row}>
           <View style={styles.flex}>
             <TextField
-              label="Room Number"
+              label={t('rooms.form_number')}
               required
               icon="bed"
-              placeholder="e.g. 101"
+              placeholder={t('rooms.form_number_placeholder')}
               autoCapitalize="characters"
               value={number}
               onChangeText={setNumber}
@@ -92,19 +96,19 @@ export function RoomForm({ room, onSubmit, onDelete }: RoomFormProps) {
             />
           </View>
           <View style={styles.flex}>
-            <TextField label="Floor" placeholder="e.g. 1, Ground" value={floor} onChangeText={setFloor} />
+            <TextField label={t('rooms.form_floor')} placeholder={t('rooms.form_floor_placeholder')} value={floor} onChangeText={setFloor} />
           </View>
         </View>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Chip label="Non-AC" selected={!isAc} onPress={() => setIsAc(false)} />
+            <Chip label={t('rooms.non_ac')} selected={!isAc} onPress={() => setIsAc(false)} />
           </View>
           <View style={styles.flex}>
-            <Chip label="AC" selected={isAc} onPress={() => setIsAc(true)} />
+            <Chip label={t('rooms.ac')} selected={isAc} onPress={() => setIsAc(true)} />
           </View>
         </View>
         <TextField
-          label="Rent Per Bed (₹ a month)"
+          label={t('rooms.form_rent')}
           required
           icon="rupee"
           keyboardType="decimal-pad"
@@ -115,25 +119,27 @@ export function RoomForm({ room, onSubmit, onDelete }: RoomFormProps) {
         />
       </Card>
 
-      <Card title="Beds" subtitle={taken ? `${taken} taken. Only free beds can be removed.` : 'How many people share this room.'}>
+      <Card
+        title={t('rooms.form_beds')}
+        subtitle={taken ? t('rooms.form_beds_taken', { count: taken }) : t('rooms.form_beds_hint')}>
         <View style={styles.stepper}>
-          <StepButton icon="minus" label="One bed less" disabled={beds <= Math.max(1, taken)} onPress={() => setBeds(beds - 1)} />
+          <StepButton icon="minus" label={t('rooms.form_bed_less')} disabled={beds <= Math.max(1, taken)} onPress={() => setBeds(beds - 1)} />
           <Text style={[styles.bedCount, { color: theme.text }]}>
-            {beds} bed{beds === 1 ? '' : 's'}
+            {t(beds === 1 ? 'rooms.form_bed_count_one' : 'rooms.form_bed_count_other', { count: beds })}
           </Text>
-          <StepButton icon="add" label="One bed more" disabled={beds >= 30} onPress={() => setBeds(beds + 1)} />
+          <StepButton icon="add" label={t('rooms.form_bed_more')} disabled={beds >= 30} onPress={() => setBeds(beds + 1)} />
         </View>
         <FieldError message={errors.bed_count} />
       </Card>
 
-      <Card title="In the Room" subtitle="Optional">
+      <Card title={t('rooms.form_in_room')} subtitle={t('common.optional')}>
         <View style={styles.chips}>
           {AMENITIES.map((item) => {
             const selected = amenities.includes(item.value);
             return (
               <View key={item.value} style={styles.chip}>
                 <Chip
-                  label={item.label}
+                  label={amenityLabel(item.label)}
                   selected={selected}
                   onPress={() =>
                     setAmenities(selected ? amenities.filter((a) => a !== item.value) : [...amenities, item.value])
@@ -147,10 +153,10 @@ export function RoomForm({ room, onSubmit, onDelete }: RoomFormProps) {
 
       {/* Repeated by the button: on a long form the one at the top is out of sight. */}
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Button title={room ? 'Save Room' : 'Add Room'} icon={room ? 'check' : 'add'} loading={submitting} onPress={submit} />
+      <Button title={room ? t('rooms.form_save') : t('rooms.add_room')} icon={room ? 'check' : 'add'} loading={submitting} onPress={submit} />
       {onDelete ? (
         <Button
-          title="Remove Room"
+          title={t('rooms.form_remove')}
           icon="trash"
           variant="danger"
           loading={deleting}

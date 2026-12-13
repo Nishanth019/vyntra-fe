@@ -14,17 +14,20 @@ import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, type PgSettings } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 
+/** `label` is a words key. */
 const TYPES: { value: PgSettings['property_type']; label: string }[] = [
-  { value: 'PG', label: 'PG' },
-  { value: 'HOSTEL', label: 'Hostel' },
-  { value: 'COLIVING', label: 'Co-living' },
+  { value: 'PG', label: 'rooms.settings_type_pg' },
+  { value: 'HOSTEL', label: 'rooms.settings_type_hostel' },
+  { value: 'COLIVING', label: 'rooms.settings_type_coliving' },
 ];
 
+/** `label` is a words key. */
 const GENDERS: { value: PgSettings['gender']; label: string }[] = [
-  { value: 'MALE', label: 'Boys' },
-  { value: 'FEMALE', label: 'Girls' },
-  { value: 'COED', label: 'Co-ed' },
+  { value: 'MALE', label: 'rooms.settings_boys' },
+  { value: 'FEMALE', label: 'rooms.settings_girls' },
+  { value: 'COED', label: 'rooms.settings_coed' },
 ];
 
 export default function PgSettingsScreen() {
@@ -37,6 +40,7 @@ export default function PgSettingsScreen() {
 
 function SettingsForm({ settings }: { settings: PgSettings }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const [values, setValues] = useState({
     property_type: settings.property_type,
@@ -54,7 +58,7 @@ function SettingsForm({ settings }: { settings: PgSettings }) {
   async function submit() {
     const days = Number(values.notice_period_days);
     if (!Number.isInteger(days) || days < 0 || days > 365) {
-      setErrors({ notice_period_days: 'Use 0 to 365 days.' });
+      setErrors({ notice_period_days: t('rooms.settings_notice_invalid') });
       return;
     }
     setSubmitting(true);
@@ -80,29 +84,29 @@ function SettingsForm({ settings }: { settings: PgSettings }) {
   return (
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Card title="Your PG">
+      <Card title={t('rooms.settings_your_pg')}>
         <View style={styles.row}>
           {TYPES.map((type) => (
             <View key={type.value} style={styles.flex}>
-              <Chip label={type.label} selected={values.property_type === type.value} onPress={() => set({ property_type: type.value })} />
+              <Chip label={t(type.label)} selected={values.property_type === type.value} onPress={() => set({ property_type: type.value })} />
             </View>
           ))}
         </View>
         <View style={styles.row}>
           {GENDERS.map((gender) => (
             <View key={gender.value} style={styles.flex}>
-              <Chip label={gender.label} selected={values.gender === gender.value} onPress={() => set({ gender: gender.value })} />
+              <Chip label={t(gender.label)} selected={values.gender === gender.value} onPress={() => set({ gender: gender.value })} />
             </View>
           ))}
         </View>
       </Card>
 
-      <Card title="Rent">
+      <Card title={t('rooms.settings_rent')}>
         <View style={styles.switchRow}>
           <View style={styles.flex}>
-            <Text style={[styles.label, { color: theme.text }]}>Charge only the days stayed in the first month</Text>
+            <Text style={[styles.label, { color: theme.text }]}>{t('rooms.settings_prorate')}</Text>
             <Text style={[styles.hint, { color: theme.textSecondary }]}>
-              The default for tenants who join part way through. You can change it for each tenant.
+              {t('rooms.settings_prorate_hint')}
             </Text>
           </View>
           <Switch
@@ -113,7 +117,7 @@ function SettingsForm({ settings }: { settings: PgSettings }) {
           />
         </View>
         <TextField
-          label="Notice Period (days)"
+          label={t('rooms.settings_notice')}
           icon="calendar"
           keyboardType="number-pad"
           maxLength={3}
@@ -122,25 +126,25 @@ function SettingsForm({ settings }: { settings: PgSettings }) {
           error={errors.notice_period_days}
         />
         <TextField
-          label="Your UPI ID"
+          label={t('rooms.settings_upi')}
           icon="qr"
-          placeholder="e.g. yourname@okaxis"
+          placeholder={t('rooms.settings_upi_placeholder')}
           autoCapitalize="none"
           value={values.upi_id}
           onChangeText={(upi_id) => set({ upi_id })}
           error={errors.upi_id}
         />
         <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Added to WhatsApp rent reminders so tenants can pay you directly.
+          {t('rooms.settings_upi_hint')}
         </Text>
       </Card>
 
-      <Card title="House Rules" subtitle="Optional. For your own reference and to share with tenants.">
+      <Card title={t('rooms.settings_house_rules')} subtitle={t('rooms.settings_house_rules_hint')}>
         <TextField
-          label="House Rules"
+          label={t('rooms.settings_house_rules')}
           hideLabel
           multiline
-          placeholder={'e.g. Gate closes at 10:30 PM\nNo visitors after 9 PM'}
+          placeholder={t('rooms.settings_house_rules_placeholder')}
           maxLength={5000}
           value={values.house_rules}
           onChangeText={(house_rules) => set({ house_rules })}
@@ -149,7 +153,7 @@ function SettingsForm({ settings }: { settings: PgSettings }) {
 
       {/* Repeated by the button: on a long form the one at the top is out of sight. */}
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Button title="Save" icon="check" loading={submitting} onPress={submit} />
+      <Button title={t('common.save')} icon="check" loading={submitting} onPress={submit} />
     </Screen>
   );
 }
