@@ -6,6 +6,7 @@ import { useToneColors, type Tone } from '@/components/ui/icon-badge';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 import { isReadOnly, useSubscription } from '@/lib/subscription';
 
 /** Trial days left show from this many days before the end. */
@@ -18,6 +19,7 @@ const TRIAL_NOTICE_DAYS = 15;
 export function SubscriptionBanner() {
   const { account } = useBusiness();
   const { subscription } = useSubscription();
+  const t = useT();
   const access = account.access;
 
   if (isReadOnly(access, subscription)) {
@@ -25,16 +27,20 @@ export function SubscriptionBanner() {
       <Banner
         tone="danger"
         icon="lock"
-        title="Read-only: your subscription has ended"
-        text="Your data is safe. Renew to add and edit again."
-        action="Renew"
+        title={t('account.banner_ended_title')}
+        text={t('account.banner_ended_text')}
+        action={t('account.banner_renew')}
       />
     ) : (
       <Banner
         tone="danger"
         icon="lock"
-        title="Read-only"
-        text={`${access?.owner_name ?? 'The owner'}'s subscription has ended. Ask them to renew it.`}
+        title={t('account.read_only')}
+        text={
+          access?.owner_name
+            ? t('account.banner_owner_ended', { owner: access.owner_name })
+            : t('account.banner_the_owner_ended')
+        }
       />
     );
   }
@@ -45,9 +51,9 @@ export function SubscriptionBanner() {
       <Banner
         tone="warning"
         icon="warning"
-        title="Renewal payment failed"
-        text={`We're retrying the payment. Everything keeps working for ${subscription.days_left} more day(s).`}
-        action="View"
+        title={t('account.banner_grace_title')}
+        text={t('account.banner_grace_text', { count: subscription.days_left })}
+        action={t('account.banner_view')}
       />
     );
   }
@@ -58,10 +64,14 @@ export function SubscriptionBanner() {
         tone={days <= 3 ? 'warning' : 'primary'}
         icon="hourglass"
         title={
-          days === 0 ? 'Your free trial ends today' : `${days} day${days === 1 ? '' : 's'} left in your free trial`
+          days === 0
+            ? t('account.banner_trial_today')
+            : days === 1
+              ? t('account.banner_trial_left_one', { count: days })
+              : t('account.banner_trial_left_other', { count: days })
         }
-        text="Choose a plan to keep everything running."
-        action="Subscribe"
+        text={t('account.banner_trial_text')}
+        action={t('account.banner_subscribe')}
       />
     );
   }
@@ -111,6 +121,8 @@ function Banner({
 const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
+    // A long button word (Kannada, Telugu) moves the button under the text instead of squeezing it.
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.three - 4,
     borderRadius: Radius.lg,
@@ -127,7 +139,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 130,
     minWidth: 0,
     gap: 2,
   },
@@ -140,6 +154,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   action: {
+    marginLeft: 'auto',
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.three - 2,
     paddingVertical: Spacing.two - 1,

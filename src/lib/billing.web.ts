@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { Colors } from '@/constants/theme';
 import { api, type RazorpayResult, type SubscriptionInfo, type SubscriptionPlan } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 import type { Checkout } from './billing-types';
 
@@ -40,7 +41,7 @@ function loadCheckoutScript() {
     script.onload = () => resolve();
     script.onerror = () => {
       scriptLoading = null;
-      reject(new Error("Couldn't load the payment page. Check your internet connection."));
+      reject(new Error('Razorpay Checkout did not load'));
     };
     document.body.appendChild(script);
   });
@@ -51,6 +52,7 @@ function loadCheckoutScript() {
 export function useCheckout(info: SubscriptionInfo | null, _adminId?: number): Checkout {
   const enabled = Boolean(info?.payment_options.razorpay);
   const [ready, setReady] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     if (!enabled) return;
@@ -60,10 +62,12 @@ export function useCheckout(info: SubscriptionInfo | null, _adminId?: number): C
   }, [enabled]);
 
   async function buy(plan: SubscriptionPlan) {
-    await loadCheckoutScript();
+    await loadCheckoutScript().catch(() => {
+      throw new Error(t('account.payment_script_error'));
+    });
     const checkout = await api.startRazorpayCheckout(plan.code);
     const Razorpay = window.Razorpay;
-    if (!Razorpay) throw new Error("Couldn't load the payment page. Please refresh and try again.");
+    if (!Razorpay) throw new Error(t('account.payment_refresh_error'));
 
     return new Promise<SubscriptionInfo | null>((resolve, reject) => {
       new Razorpay({
@@ -85,6 +89,6 @@ export function useCheckout(info: SubscriptionInfo | null, _adminId?: number): C
     prices: {},
     buy,
     manage: null,
-    unavailableReason: 'Online payment is being set up. Please check back soon.',
+    unavailableReason: t('account.payment_unavailable'),
   };
 }

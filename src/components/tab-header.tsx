@@ -10,6 +10,7 @@ import { PageWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWideLayout } from '@/hooks/use-wide-layout';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 import { isPg } from '@/lib/pg';
 
 type TabsContextValue = {
@@ -37,6 +38,7 @@ export function TabHeader({ brand = false, title, subtitle, action }: TabHeaderP
   const { account } = useBusiness();
   const { openMenu, unread } = use(TabsContext);
   const wide = useWideLayout();
+  const t = useT();
   const tagline = [account.business_type.name, account.city].filter(Boolean).join(' · ');
 
   return (
@@ -46,7 +48,7 @@ export function TabHeader({ brand = false, title, subtitle, action }: TabHeaderP
         { paddingTop: insets.top + Spacing.three, maxWidth: wide ? PageWidth.desktop + 40 : undefined },
       ]}>
       <View style={styles.topRow}>
-        {wide ? null : <HeaderButton icon="menu" label="Open menu" onPress={openMenu} />}
+        {wide ? null : <HeaderButton icon="menu" label={t('menu.open')} onPress={openMenu} />}
         {brand ? (
           <View style={styles.flex}>
             <Text style={[styles.brand, { color: theme.primary }]} numberOfLines={2}>

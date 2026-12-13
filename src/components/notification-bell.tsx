@@ -3,15 +3,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Radius, shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
 /** Round bell button with an unread count badge. */
 export function NotificationBell({ unread, onPress }: { unread: number; onPress: () => void }) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      accessibilityLabel={unread ? t('menu.bell_unread', { count: unread }) : t('menu.bell')}
       hitSlop={8}
       onPress={onPress}
       style={({ pressed }) => [

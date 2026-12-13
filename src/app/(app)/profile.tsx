@@ -18,13 +18,14 @@ import { initials } from '@/lib/format';
 import { ACCOUNT_DELETION_URL, PRIVACY_POLICY_URL } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { useSubscription } from '@/lib/subscription';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ProfileScreen() {
   const { admin, signOut } = useSession();
+  const t = useT();
   if (!admin) return null;
 
   return (
@@ -32,7 +33,7 @@ export default function ProfileScreen() {
       <ProfileHeader admin={admin} />
       <PersonalInformation admin={admin} />
       <SecuritySection />
-      <Button title="Log Out" icon="logout" variant="danger" onPress={signOut} />
+      <Button title={t('account.log_out')} icon="logout" variant="danger" onPress={signOut} />
       <DeleteAccount onDeleted={signOut} />
     </Screen>
   );
@@ -41,14 +42,15 @@ export default function ProfileScreen() {
 /** Play Store requires in-app account deletion. */
 function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
   const theme = useTheme();
+  const t = useT();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
 
   async function remove() {
     const ok = await confirm(
-      'Delete your account?',
-      "You won't be able to log in again and your access to every business is removed. Gym records you added stay with the gym.",
-      'Delete Account',
+      t('account.delete_title'),
+      t('account.delete_message'),
+      t('account.delete_account'),
     );
     if (!ok) return;
     setDeleting(true);
@@ -63,24 +65,24 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
   }
 
   return (
-    <Card title="Danger Zone" tone="danger">
+    <Card title={t('account.danger_zone')} tone="danger">
       <View style={styles.headerRow}>
         <View style={[styles.dangerIcon, { backgroundColor: theme.surface }]}>
           <Icon name="trash" color={theme.danger} size={22} />
         </View>
         <View style={styles.flex}>
-          <Text style={[styles.dangerTitle, { color: theme.text }]}>Delete Account</Text>
-          <Text style={[styles.email, { color: theme.textSecondary }]}>Permanently delete your Manaze login.</Text>
+          <Text style={[styles.dangerTitle, { color: theme.text }]}>{t('account.delete_account')}</Text>
+          <Text style={[styles.email, { color: theme.textSecondary }]}>{t('account.delete_hint')}</Text>
         </View>
       </View>
       {error ? <ErrorBanner message={error} /> : null}
-      <Button title="Delete My Account" variant="destructive" loading={deleting} onPress={remove} />
+      <Button title={t('account.delete_my_account')} variant="destructive" loading={deleting} onPress={remove} />
       <View style={styles.links}>
         <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}>
-          <Text style={[styles.link, { color: theme.primary }]}>Privacy Policy</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>{t('account.privacy_policy')}</Text>
         </Pressable>
         <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(ACCOUNT_DELETION_URL)}>
-          <Text style={[styles.link, { color: theme.primary }]}>What gets deleted</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>{t('account.what_gets_deleted')}</Text>
         </Pressable>
       </View>
     </Card>
@@ -89,6 +91,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 
 function ProfileHeader({ admin }: { admin: Admin }) {
   const theme = useTheme();
+  const t = useT();
   // Owner of at least one business (they pay for Manaze), otherwise an admin added by an owner.
   const ownsBusiness = useSubscription().subscription?.owns_business ?? false;
 
@@ -107,8 +110,8 @@ function ProfileHeader({ admin }: { admin: Admin }) {
             {admin.email}
           </Text>
           <View style={styles.badges}>
-            <Badge icon="checkCircle" label={admin.is_active ? 'Active' : 'Inactive'} color={theme.success} background={theme.successSoft} />
-            <Badge icon="crown" label={ownsBusiness ? 'Owner' : 'Admin'} color={theme.primary} background={theme.primarySoft} />
+            <Badge icon="checkCircle" label={admin.is_active ? t('account.login_active') : t('account.login_inactive')} color={theme.success} background={theme.successSoft} />
+            <Badge icon="crown" label={ownsBusiness ? t('account.role_owner') : t('account.role_admin')} color={theme.primary} background={theme.primarySoft} />
           </View>
         </View>
       </View>
@@ -127,6 +130,7 @@ function Badge({ icon, label, color, background }: { icon: IconName; label: stri
 
 function PersonalInformation({ admin }: { admin: Admin }) {
   const theme = useTheme();
+  const t = useT();
   const { updateAdmin } = useSession();
 
   const [editing, setEditing] = useState(false);
@@ -154,9 +158,9 @@ function PersonalInformation({ admin }: { admin: Admin }) {
       email: values.email.trim().toLowerCase(),
     };
     const nextErrors: Record<string, string> = {};
-    if (!input.full_name) nextErrors.full_name = 'Enter your name.';
+    if (!input.full_name) nextErrors.full_name = t('account.name_required');
     if (!isValidMobile(input.mobile_no)) nextErrors.mobile_no = t(MOBILE_ERROR);
-    if (!EMAIL_PATTERN.test(input.email)) nextErrors.email = 'Enter a valid email address.';
+    if (!EMAIL_PATTERN.test(input.email)) nextErrors.email = t('account.email_invalid');
     setErrors(nextErrors);
     setFormError('');
     if (Object.keys(nextErrors).length > 0) return;
@@ -177,17 +181,17 @@ function PersonalInformation({ admin }: { admin: Admin }) {
   const editButton = editing ? null : (
     <Pressable accessibilityRole="button" onPress={startEditing} hitSlop={8} style={styles.editButton}>
       <Icon name="edit" color={theme.primary} size={18} />
-      <Text style={[styles.editText, { color: theme.primary }]}>Edit</Text>
+      <Text style={[styles.editText, { color: theme.primary }]}>{t('common.edit')}</Text>
     </Pressable>
   );
 
   return (
-    <Card title="Personal Information" action={editButton}>
+    <Card title={t('account.personal_information')} action={editButton}>
       {editing ? (
         <>
           {formError ? <ErrorBanner message={formError} /> : null}
           <TextField
-            label="Name"
+            label={t('common.name')}
             icon="badge"
             autoCapitalize="words"
             value={values.full_name}
@@ -195,7 +199,7 @@ function PersonalInformation({ admin }: { admin: Admin }) {
             error={errors.full_name}
           />
           <TextField
-            label="Email"
+            label={t('common.email')}
             icon="mail"
             autoCapitalize="none"
             keyboardType="email-address"
@@ -204,7 +208,7 @@ function PersonalInformation({ admin }: { admin: Admin }) {
             error={errors.email}
           />
           <TextField
-            label="Mobile"
+            label={t('account.mobile')}
             icon="phone"
             keyboardType="number-pad"
             maxLength={15}
@@ -213,15 +217,15 @@ function PersonalInformation({ admin }: { admin: Admin }) {
             error={errors.mobile_no}
           />
           <View style={styles.actions}>
-            <Button title="Cancel" variant="secondary" style={styles.flex} onPress={() => setEditing(false)} />
-            <Button title="Save" icon="check" style={styles.flex} loading={saving} onPress={save} />
+            <Button title={t('common.cancel')} variant="secondary" style={styles.flex} onPress={() => setEditing(false)} />
+            <Button title={t('common.save')} icon="check" style={styles.flex} loading={saving} onPress={save} />
           </View>
         </>
       ) : (
         <>
-          <InfoRow icon="badge" label="Name" value={admin.full_name} />
-          <InfoRow icon="mail" label="Email" value={admin.email} />
-          <InfoRow icon="phone" label="Mobile" value={admin.mobile_no} last />
+          <InfoRow icon="badge" label={t('common.name')} value={admin.full_name} />
+          <InfoRow icon="mail" label={t('common.email')} value={admin.email} />
+          <InfoRow icon="phone" label={t('account.mobile')} value={admin.mobile_no} last />
         </>
       )}
     </Card>
@@ -246,6 +250,7 @@ function InfoRow({ icon, label, value, last = false }: { icon: IconName; label: 
 
 function SecuritySection() {
   const theme = useTheme();
+  const t = useT();
   const { signIn } = useSession();
 
   const [open, setOpen] = useState(false);
@@ -267,8 +272,8 @@ function SecuritySection() {
 
   async function changePassword() {
     const nextErrors: Record<string, string> = {};
-    if (values.next.length < 8) nextErrors.next = 'Use at least 8 characters.';
-    if (values.confirm !== values.next) nextErrors.confirm = "Passwords don't match.";
+    if (values.next.length < 8) nextErrors.next = t('account.password_too_short');
+    if (values.confirm !== values.next) nextErrors.confirm = t('account.password_mismatch');
     setErrors(nextErrors);
     setMessage(null);
     if (Object.keys(nextErrors).length > 0) return;
@@ -278,7 +283,7 @@ function SecuritySection() {
       // Other phones are signed out; keep this one signed in with the fresh token.
       await signIn(await api.changePassword(values.next));
       close();
-      setMessage({ text: 'Your password has been updated. Other phones and browsers have been signed out.', success: true });
+      setMessage({ text: t('account.password_updated'), success: true });
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       setErrors({ next: e.fieldErrors.new_password });
@@ -291,7 +296,7 @@ function SecuritySection() {
   const toggle = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={open ? 'Hide password form' : 'Change password'}
+      accessibilityLabel={open ? t('account.hide_password_form') : t('account.change_password')}
       accessibilityState={{ expanded: open }}
       onPress={() => (open ? close() : setOpen(true))}
       hitSlop={10}
@@ -301,7 +306,7 @@ function SecuritySection() {
   );
 
   return (
-    <Card title="Security" subtitle="Update your account password" action={toggle}>
+    <Card title={t('account.security')} subtitle={t('account.security_subtitle')} action={toggle}>
       {message ? (
         message.success ? (
           <Text style={[styles.success, { color: theme.success }]}>{message.text}</Text>
@@ -312,10 +317,10 @@ function SecuritySection() {
       {open ? (
         <>
           <TextField
-            label="New Password"
+            label={t('account.new_password')}
             icon="lock"
             password
-            placeholder="Enter new password"
+            placeholder={t('account.new_password_placeholder')}
             autoCapitalize="none"
             autoComplete="new-password"
             value={values.next}
@@ -323,10 +328,10 @@ function SecuritySection() {
             error={errors.next}
           />
           <TextField
-            label="Confirm Password"
+            label={t('account.confirm_password')}
             icon="lock"
             password
-            placeholder="Re-enter password"
+            placeholder={t('account.confirm_password_placeholder')}
             autoCapitalize="none"
             autoComplete="new-password"
             value={values.confirm}
@@ -334,8 +339,8 @@ function SecuritySection() {
             error={errors.confirm}
           />
           <View style={styles.actions}>
-            <Button title="Cancel" variant="secondary" style={styles.flex} onPress={close} />
-            <Button title="Change" icon="check" style={styles.flex} loading={saving} onPress={changePassword} />
+            <Button title={t('common.cancel')} variant="secondary" style={styles.flex} onPress={close} />
+            <Button title={t('account.change')} icon="check" style={styles.flex} loading={saving} onPress={changePassword} />
           </View>
         </>
       ) : null}

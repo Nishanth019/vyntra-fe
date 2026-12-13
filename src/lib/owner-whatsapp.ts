@@ -1,12 +1,14 @@
 import { ApiError, type OwnerWhatsApp, type OwnerWhatsAppInput } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { isValidMobile, normalizeMobile } from '@/lib/mobile';
 
 /** What the "Summary on WhatsApp" card shows and sends. No React here, so it can be unit tested. */
 
 export type Switch = 'morning' | 'evening';
 
-export const NO_NUMBER_ERROR = 'Enter your WhatsApp number first.';
-export const PHONE_ERROR = 'Enter a 10-digit mobile number, like 98765 43210.';
+/** Errors for the number field are keys: show them with t(). */
+export const NO_NUMBER_ERROR = 'notifications.wa_no_number_error';
+export const PHONE_ERROR = 'notifications.wa_phone_error';
 
 /** The card shows only when the server says WhatsApp is set up (older servers fail the call: no card). */
 export function showCard(settings: OwnerWhatsApp | null) {
@@ -36,13 +38,13 @@ export function statusMessage(settings: OwnerWhatsApp): { text: string; tone: 's
   switch (settings.status) {
     case 'WAITING':
       return {
-        text: `We sent a WhatsApp message to ${displayPhone(settings.phone)}. Tap "Yes, it's me" in it to start.`,
+        text: t('notifications.wa_waiting', { phone: displayPhone(settings.phone) }),
         tone: 'warning',
       };
     case 'ON':
-      return { text: 'On.', tone: 'success' };
+      return { text: t('notifications.wa_on'), tone: 'success' };
     case 'STOPPED':
-      return { text: 'Stopped. Turn a switch on to start again.', tone: 'muted' };
+      return { text: t('notifications.wa_stopped'), tone: 'muted' };
     default:
       return null;
   }
@@ -81,13 +83,13 @@ export function buildUpdate(
   return { body };
 }
 
-/** A failed save in plain words: `field` goes under the number, `message` under the card. */
+/** A failed save in plain words: `field` (a key) goes under the number, `message` under the card. */
 export function saveError(error: unknown): { field?: string; message?: string } {
-  if (!(error instanceof ApiError)) return { message: "Couldn't save. Please try again." };
+  if (!(error instanceof ApiError)) return { message: t('notifications.wa_save_failed') };
   if (error.fieldErrors.phone) return { field: PHONE_ERROR };
-  if (error.status === 403) return { message: 'Only the owner can change this.' };
+  if (error.status === 403) return { message: t('notifications.wa_owner_only') };
   if (error.status === 402) {
-    return { message: 'Your subscription has ended. Renew it from Subscription in the menu to turn this on.' };
+    return { message: t('notifications.wa_subscription_ended') };
   }
-  return { message: error.message || "Couldn't save. Please try again." };
+  return { message: error.message || t('notifications.wa_save_failed') };
 }

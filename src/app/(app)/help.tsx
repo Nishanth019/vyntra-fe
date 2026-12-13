@@ -7,65 +7,37 @@ import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
 
+/** Questions and answers as keys for t(). */
 const FAQS = [
-  {
-    question: 'How do I add a member?',
-    answer:
-      'Tap the add-member icon at the top of the dashboard (or "Add Member"). Enter their details, choose a plan and, if they paid, record the payment. Their membership end date is worked out from the plan.',
-  },
-  {
-    question: 'Why do I need a plan before adding members?',
-    answer:
-      'Every member joins on a membership plan, which sets the price and how long the membership lasts. Create plans from the menu under Membership Plans.',
-  },
-  {
-    question: 'How do I renew or change a membership?',
-    answer:
-      'Open the member, choose a different plan under Membership and save. The old membership ends and a new one starts on the date you pick.',
-  },
-  {
-    question: 'How do I record a payment later?',
-    answer:
-      'Open the member, turn on Payment, enter the amount and method, and save. It is added to their current membership and shows in Payment History.',
-  },
-  {
-    question: 'What do Active, Expired, Inactive and Expiring mean?',
-    answer:
-      'Active members have a plan running today. Expired members\' plan has ended; 1 week after that they move to Inactive automatically (you can also deactivate someone yourself). Renew an expired or inactive member when they come back. Expiring shows plans ending in the next 0–3, 4–7 or 8–15 days, so you can follow up in time.',
-  },
-  {
-    question: 'How do I mark attendance?',
-    answer:
-      'Open Attendance from the menu and tap +, choose the member and the date. You can mark today or any of the last 30 days, and check people out from the daily list.',
-  },
-  {
-    question: 'Can someone else manage my business?',
-    answer:
-      'Yes. As the owner, open Manage Admins and add them with their own email or mobile and password. You can block them, set a new password for them or remove them at any time. Only the owner sees Manage Admins.',
-  },
-  {
-    question: 'What happens when I deactivate a member or staff?',
-    answer:
-      'They stay in your records but are marked inactive. A deactivated member’s current membership ends. You can reactivate them later.',
-  },
+  { question: 'account.faq_add_member_q', answer: 'account.faq_add_member_a' },
+  { question: 'account.faq_plan_first_q', answer: 'account.faq_plan_first_a' },
+  { question: 'account.faq_renew_q', answer: 'account.faq_renew_a' },
+  { question: 'account.faq_payment_later_q', answer: 'account.faq_payment_later_a' },
+  { question: 'account.faq_statuses_q', answer: 'account.faq_statuses_a' },
+  { question: 'account.faq_attendance_q', answer: 'account.faq_attendance_a' },
+  { question: 'account.faq_admins_q', answer: 'account.faq_admins_a' },
+  { question: 'account.faq_deactivate_q', answer: 'account.faq_deactivate_a' },
 ];
 
 export default function HelpScreen() {
+  const t = useT();
   return (
-    <Screen title="Need help?" subtitle="Answers to common questions about using Manaze.">
+    <Screen title={t('account.help_title')} subtitle={t('account.help_subtitle')}>
       <View style={styles.list}>
         {FAQS.map((faq) => (
           <FaqItem key={faq.question} {...faq} />
         ))}
       </View>
-      <Button title="Still stuck? Contact us" icon="support" variant="secondary" onPress={() => router.push('/contact')} />
+      <Button title={t('account.help_contact')} icon="support" variant="secondary" onPress={() => router.push('/contact')} />
     </Screen>
   );
 }
 
 function FaqItem({ question, answer }: { question: string; answer: string }) {
   const theme = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
@@ -75,12 +47,12 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
         style={styles.question}>
-        <Text style={[styles.questionText, { color: theme.text }]}>{question}</Text>
+        <Text style={[styles.questionText, { color: theme.text }]}>{t(question)}</Text>
         <View style={open && styles.rotated}>
           <Icon name="chevronDown" color={open ? theme.primary : theme.textSecondary} size={20} />
         </View>
       </Pressable>
-      {open ? <Text style={[styles.answer, { color: theme.textSecondary }]}>{answer}</Text> : null}
+      {open ? <Text style={[styles.answer, { color: theme.textSecondary }]}>{t(answer)}</Text> : null}
     </View>
   );
 }

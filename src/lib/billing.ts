@@ -7,6 +7,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { trackPurchase } from '@/lib/analytics';
 import { api, type SubscriptionInfo, type SubscriptionPlan } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 import type { Checkout } from './billing-types';
 
@@ -31,10 +32,11 @@ async function waitForActivation(subscriptionId: string) {
 // The second argument (login id) is only needed by store billing; Razorpay gets it from the backend.
 export function useCheckout(info: SubscriptionInfo | null, _adminId?: number): Checkout {
   const enabled = Boolean(info?.payment_options.razorpay);
+  const t = useT();
 
   async function buy(plan: SubscriptionPlan) {
     const checkout = await api.startRazorpayCheckout(plan.code);
-    if (!checkout.payment_url) throw new Error("Couldn't open the payment page. Please try again.");
+    if (!checkout.payment_url) throw new Error(t('account.payment_page_error'));
     await WebBrowser.openBrowserAsync(checkout.payment_url);
     const activated = await waitForActivation(checkout.subscription_id);
     if (activated) trackPurchase(plan);
@@ -47,6 +49,6 @@ export function useCheckout(info: SubscriptionInfo | null, _adminId?: number): C
     prices: {},
     buy,
     manage: null,
-    unavailableReason: 'Online payment is being set up. Please check back soon.',
+    unavailableReason: t('account.payment_unavailable'),
   };
 }

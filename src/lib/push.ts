@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { openNotificationTarget } from '@/lib/notification-target';
 
 // Show notifications that arrive while the app is open.
@@ -30,7 +31,7 @@ export function getRegisteredPushToken() {
  * Returns the token, or a reason it couldn't register.
  */
 export async function registerForPush(): Promise<{ token?: string; problem?: string }> {
-  if (!Device.isDevice || Platform.OS === 'web') return { problem: 'Push notifications only work on a real phone.' };
+  if (!Device.isDevice || Platform.OS === 'web') return { problem: t('notifications.push_real_phone') };
 
   // Android 13+ only shows the permission prompt once a channel exists.
   if (Platform.OS === 'android') {
@@ -41,7 +42,7 @@ export async function registerForPush(): Promise<{ token?: string; problem?: str
   }
   const existing = await Notifications.getPermissionsAsync();
   const granted = existing.granted || (await Notifications.requestPermissionsAsync()).granted;
-  if (!granted) return { problem: 'Notifications are turned off for Manaze. Allow them in your phone settings.' };
+  if (!granted) return { problem: t('notifications.push_turned_off') };
 
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
