@@ -21,6 +21,7 @@ import { memberMessage, needsReminder, openWhatsApp } from '@/lib/whatsapp';
 import { confirm } from '@/lib/confirm';
 import { formatDate } from '@/lib/dates';
 import { initials, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { isPg } from '@/lib/pg';
 
 export default function MemberProfileScreen() {
@@ -33,8 +34,16 @@ export default function MemberProfileScreen() {
   return <GymMemberProfile />;
 }
 
+/** Gender is saved as typed or imported ("Male", "MALE"); the usual three are shown in the app's language. */
+const GENDER_WORDS: Record<string, string> = {
+  male: 'members.gender_male',
+  female: 'members.gender_female',
+  other: 'members.gender_other',
+};
+
 function GymMemberProfile() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   const memberId = Number(useLocalSearchParams<{ memberId: string }>().memberId);
   const [toggling, setToggling] = useState(false);
@@ -45,16 +54,16 @@ function GymMemberProfile() {
 
   if (!member) return <LoadingState error={error} onRetry={retry} />;
   const params = { id: account.id, memberId: member.id };
-  const status = membershipStatus(member);
+  const status = membershipStatus(member, t);
   const editHref: Href = { pathname: '/business/[id]/members/edit', params };
 
   async function toggleActive() {
     if (!member) return;
     if (member.is_active) {
       const ok = await confirm(
-        'Deactivate member?',
-        `${memberName(member)} will be moved to Inactive. Their history is kept and you can reactivate them anytime.`,
-        'Deactivate',
+        t('members.deactivate_title'),
+        t('members.deactivate_message', { name: memberName(member) }),
+        t('members.deactivate'),
       );
       if (!ok) return;
     }
@@ -77,14 +86,19 @@ function GymMemberProfile() {
 
   const quickActions: { title: string; icon: IconName; href: Href }[] = [
     ...(member.is_active
-      ? [{ title: 'Record Payment', icon: 'card' as const, href: { pathname: '/business/[id]/members/payment', params } as Href }]
+      ? [{ title: t('members.record_payment'), icon: 'card' as const, href: { pathname: '/business/[id]/members/payment', params } as Href }]
       : []),
-    { title: 'Payment History', icon: 'document', href: { pathname: '/business/[id]/members/history', params } },
+    { title: t('members.payment_history'), icon: 'document', href: { pathname: '/business/[id]/members/history', params } },
     ...(member.is_active
-      ? [{ title: 'Mark Attendance', icon: 'checkIn' as const, href: { pathname: '/business/[id]/attendance/mark', params } as Href }]
+      ? [{ title: t('members.mark_attendance'), icon: 'checkIn' as const, href: { pathname: '/business/[id]/attendance/mark', params } as Href }]
       : []),
-    { title: 'Attendance History', icon: 'report', href: { pathname: '/business/[id]/attendance/report', params } },
+    { title: t('members.attendance_history'), icon: 'report', href: { pathname: '/business/[id]/attendance/report', params } },
   ];
+
+  const genderWord = (gender: string) => {
+    const key = GENDER_WORDS[gender.toLowerCase()];
+    return key ? t(key) : gender.charAt(0).toUpperCase() + gender.slice(1).toLowerCase();
+  };
 
   const emergency = [member.gym_details?.emergency_contact_name, member.gym_details?.emergency_contact_phone]
     .filter(Boolean)
@@ -92,23 +106,23 @@ function GymMemberProfile() {
   const contacts: { label: string; value: string; icon: IconName; onPress?: () => void }[] = [
     ...(member.phone
       ? [
-          { label: 'Mobile Number', value: member.phone, icon: 'phone' as const, onPress: () => Linking.openURL(`tel:${member.phone}`) },
+          { label: t('members.mobile_number'), value: member.phone, icon: 'phone' as const, onPress: () => Linking.openURL(`tel:${member.phone}`) },
           {
-            label: 'WhatsApp',
-            value: needsReminder(member) ? 'Send a renewal or dues reminder' : 'Open chat',
+            label: t('members.whatsapp'),
+            value: needsReminder(member) ? t('members.whatsapp_reminder') : t('members.open_chat'),
             icon: 'chat' as const,
             onPress: () => openWhatsApp(member.phone!, memberMessage(member, account.name)),
           },
         ]
       : []),
     ...(member.email
-      ? [{ label: 'Email Address', value: member.email, icon: 'mail' as const, onPress: () => Linking.openURL(`mailto:${member.email}`) }]
+      ? [{ label: t('members.email_address'), value: member.email, icon: 'mail' as const, onPress: () => Linking.openURL(`mailto:${member.email}`) }]
       : []),
-    ...(member.date_of_birth ? [{ label: 'Date of Birth', value: formatDate(member.date_of_birth), icon: 'calendar' as const }] : []),
-    ...(member.gender ? [{ label: 'Gender', value: member.gender.charAt(0).toUpperCase() + member.gender.slice(1).toLowerCase(), icon: 'person' as const }] : []),
-    ...(emergency ? [{ label: 'Emergency Contact', value: emergency, icon: 'support' as const }] : []),
+    ...(member.date_of_birth ? [{ label: t('members.date_of_birth'), value: formatDate(member.date_of_birth), icon: 'calendar' as const }] : []),
+    ...(member.gender ? [{ label: t('members.gender'), value: genderWord(member.gender), icon: 'person' as const }] : []),
+    ...(emergency ? [{ label: t('members.emergency_contact'), value: emergency, icon: 'support' as const }] : []),
     ...(member.gym_details?.emergency_contact_address
-      ? [{ label: 'Address', value: member.gym_details.emergency_contact_address, icon: 'location' as const }]
+      ? [{ label: t('members.address'), value: member.gym_details.emergency_contact_address, icon: 'location' as const }]
       : []),
   ];
 
@@ -116,8 +130,7 @@ function GymMemberProfile() {
     <>
       <Stack.Screen
         options={{
-          title: 'Member Profile',
-          headerRight: () => <HeaderButton icon="edit" label="Edit details" onPress={() => router.push(editHref)} />,
+          headerRight: () => <HeaderButton icon="edit" label={t('members.edit_details')} onPress={() => router.push(editHref)} />,
         }}
       />
       <Screen onRefresh={refresh} refreshing={refreshing}>
@@ -131,7 +144,7 @@ function GymMemberProfile() {
             <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
               {memberName(member)}
             </Text>
-            <Text style={[styles.code, { color: theme.textSecondary }]}>Member #{member.member_code}</Text>
+            <Text style={[styles.code, { color: theme.textSecondary }]}>{t('members.member_code', { code: member.member_code })}</Text>
             <View style={styles.pill}>
               <StatusPill {...status} dot />
             </View>
@@ -140,7 +153,7 @@ function GymMemberProfile() {
 
         <MembershipCard member={member} onChange={setMember} />
 
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Quick Actions</Text>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('members.quick_actions')}</Text>
         <View style={styles.quickRow}>
           {quickActions.map((action) => (
             <Pressable
@@ -156,7 +169,8 @@ function GymMemberProfile() {
               <View style={[styles.quickIcon, { backgroundColor: theme.primarySoft }]}>
                 <Icon name={action.icon} color={theme.primary} size={20} />
               </View>
-              <Text style={[styles.quickText, { color: theme.text }]} numberOfLines={2}>
+              {/* 3 lines: Kannada and Telugu labels are longer on a 360 px phone. */}
+              <Text style={[styles.quickText, { color: theme.text }]} numberOfLines={3}>
                 {action.title}
               </Text>
             </Pressable>
@@ -164,14 +178,14 @@ function GymMemberProfile() {
         </View>
 
         <Card
-          title="Contact Information"
+          title={t('members.contact_info')}
           action={
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push(editHref)}>
-              <Text style={[styles.link, { color: theme.primary }]}>Edit</Text>
+              <Text style={[styles.link, { color: theme.primary }]}>{t('common.edit')}</Text>
             </Pressable>
           }>
           {contacts.length === 0 ? (
-            <Text style={[styles.empty, { color: theme.textSecondary }]}>No contact details yet.</Text>
+            <Text style={[styles.empty, { color: theme.textSecondary }]}>{t('members.no_contacts')}</Text>
           ) : (
             contacts.map((item) => (
               <Pressable
@@ -194,7 +208,7 @@ function GymMemberProfile() {
         {toggleError ? <ErrorBanner message={toggleError} /> : null}
         {member.is_active ? (
           <Button
-            title="Deactivate Member"
+            title={t('members.deactivate_member')}
             icon="trash"
             variant="danger"
             loading={toggling}
@@ -202,7 +216,7 @@ function GymMemberProfile() {
             onPress={toggleActive}
           />
         ) : (
-          <Button title="Reactivate Member" icon="check" variant="secondary" loading={toggling} onPress={toggleActive} />
+          <Button title={t('members.reactivate_member')} icon="check" variant="secondary" loading={toggling} onPress={toggleActive} />
         )}
       </Screen>
     </>

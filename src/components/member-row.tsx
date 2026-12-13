@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Member } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { formatMoney, initials, memberName } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { memberMessage, needsReminder, openWhatsApp } from '@/lib/whatsapp';
 
 type PersonRowProps = {
@@ -63,7 +64,8 @@ export function PersonRow({ name, details, alert, badge, trailing, muted = false
 
 /** `whatsapp` adds a one-tap WhatsApp reminder for members who owe money or whose plan is ending or ended. */
 export function MemberRow({ member, onPress, whatsapp = false }: { member: Member; onPress?: () => void; whatsapp?: boolean }) {
-  const status = membershipStatus(member);
+  const t = useT();
+  const status = membershipStatus(member, t);
   const { account } = useBusiness();
   const theme = useTheme();
 
@@ -74,14 +76,14 @@ export function MemberRow({ member, onPress, whatsapp = false }: { member: Membe
         [`#${member.member_code}`, member.membership?.membership_plan.name].filter(Boolean).join(' · '),
         member.phone,
       ]}
-      alert={Number(member.total_due) > 0 ? `Due ${formatMoney(member.total_due)}` : undefined}
+      alert={Number(member.total_due) > 0 ? t('members.due_amount', { amount: formatMoney(member.total_due) }) : undefined}
       badge={<StatusPill {...status} />}
       muted={status.tone === 'neutral'}
       trailing={
         whatsapp && needsReminder(member) ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`WhatsApp ${memberName(member)}`}
+            accessibilityLabel={t('members.whatsapp_name', { name: memberName(member) })}
             hitSlop={8}
             onPress={() => openWhatsApp(member.phone!, memberMessage(member, account.name))}
             style={({ pressed }) => [styles.whatsapp, { backgroundColor: theme.primarySoft }, pressed && styles.pressed]}>

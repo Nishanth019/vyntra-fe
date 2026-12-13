@@ -20,14 +20,15 @@ import { useBusiness } from '@/lib/business';
 import { isValidISODate, toISODate } from '@/lib/dates';
 import { formatMoney, memberName } from '@/lib/format';
 import { paymentAmountError } from '@/lib/payments';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR, normalizeMobile } from '@/lib/mobile';
 import { FieldError } from '@/components/ui/field-error';
 
-const GENDERS: { value: string; icon: IconName }[] = [
-  { value: 'Male', icon: 'male' },
-  { value: 'Female', icon: 'female' },
-  { value: 'Other', icon: 'person' },
+/** `value` is what's saved; `label` is a word key. */
+const GENDERS: { value: string; label: string; icon: IconName }[] = [
+  { value: 'Male', label: 'members.gender_male', icon: 'male' },
+  { value: 'Female', label: 'members.gender_female', icon: 'female' },
+  { value: 'Other', label: 'members.gender_other', icon: 'person' },
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,6 +51,7 @@ export function MemberForm({
   onSubmit,
 }: MemberFormProps) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
 
   const [values, setValues] = useState({
@@ -133,8 +135,8 @@ export function MemberForm({
   const codeHint =
     codeCheck?.code === code && code !== member?.member_code
       ? codeTaken
-        ? ({ text: 'taken', tone: 'danger' } as const)
-        : ({ text: 'available', tone: 'success' } as const)
+        ? ({ text: t('members.code_taken'), tone: 'danger' } as const)
+        : ({ text: t('members.code_available'), tone: 'success' } as const)
       : undefined;
 
   function update(field: keyof typeof values, value: string) {
@@ -144,22 +146,22 @@ export function MemberForm({
 
   function validate() {
     const next: Record<string, string> = {};
-    if (!code) next.member_code = 'Enter a member ID.';
-    else if (codeTaken) next.member_code = 'This member ID is already in use.';
-    if (!values.first_name.trim()) next.first_name = 'Enter the first name.';
+    if (!code) next.member_code = t('members.error_code_required');
+    else if (codeTaken) next.member_code = t('members.error_code_taken');
+    if (!values.first_name.trim()) next.first_name = t('members.error_first_name');
     if (values.phone && !isValidMobile(values.phone)) next.phone = t(MOBILE_ERROR);
     if (values.emergency_contact_phone && !isValidMobile(values.emergency_contact_phone)) {
       next.emergency_contact_phone = t(MOBILE_ERROR);
     }
-    if (values.email && !EMAIL_PATTERN.test(values.email.trim())) next.email = 'Enter a valid email address.';
-    if (values.date_of_birth && !isValidISODate(values.date_of_birth)) next.date_of_birth = 'Choose a valid date.';
+    if (values.email && !EMAIL_PATTERN.test(values.email.trim())) next.email = t('members.error_email');
+    if (values.date_of_birth && !isValidISODate(values.date_of_birth)) next.date_of_birth = t('members.error_date');
     if (!member) {
-      if (!plan) next.membership_plan_id = 'Choose a plan.';
-      if (!isValidISODate(values.start_date)) next.start_date = 'Choose a start date.';
+      if (!plan) next.membership_plan_id = t('members.error_plan');
+      if (!isValidISODate(values.start_date)) next.start_date = t('members.error_start_date');
       if (discount.trim() && plan) {
         const value = Number(discount);
-        if (!(value >= 0)) next.discount = 'Enter a valid discount.';
-        else if (value > Number(plan.amount)) next.discount = "Discount can't exceed the plan amount.";
+        if (!(value >= 0)) next.discount = t('members.error_discount');
+        else if (value > Number(plan.amount)) next.discount = t('members.error_discount_too_big');
       }
       if (recordPayment && plan) {
         const amountError = paymentAmountError(payment.amount, payable ?? 0);
@@ -174,7 +176,7 @@ export function MemberForm({
     setErrors(nextErrors);
     setFormError('');
     if (Object.keys(nextErrors).length > 0) {
-      setFormError('Please fix the highlighted fields.');
+      setFormError(t('members.error_fix_fields'));
       return;
     }
 
@@ -243,32 +245,32 @@ export function MemberForm({
     <Screen>
       {formError ? <ErrorBanner message={formError} /> : null}
 
-      <Card title="Member Details" subtitle="Basic information about the member">
+      <Card title={t('members.member_details')} subtitle={t('members.member_details_subtitle')}>
         <TextField
-          label="Member ID"
+          label={t('members.member_id')}
           required
           icon="badge"
-          placeholder="e.g. 101"
+          placeholder={t('members.member_id_placeholder')}
           autoCapitalize="characters"
           hint={codeHint}
           {...field('member_code')}
         />
         <View style={styles.row}>
           <View style={styles.flex}>
-            <TextField label="First Name" required placeholder="First name" autoCapitalize="words" {...field('first_name')} />
+            <TextField label={t('members.first_name')} required placeholder={t('members.first_name_placeholder')} autoCapitalize="words" {...field('first_name')} />
           </View>
           <View style={styles.flex}>
-            <TextField label="Last Name" placeholder="Last name" autoCapitalize="words" {...field('last_name')} />
+            <TextField label={t('members.last_name')} placeholder={t('members.last_name_placeholder')} autoCapitalize="words" {...field('last_name')} />
           </View>
         </View>
 
         <View style={styles.gender}>
-          <Text style={[styles.label, { color: theme.text }]}>Gender</Text>
+          <Text style={[styles.label, { color: theme.text }]}>{t('members.gender')}</Text>
           <View style={styles.row}>
             {GENDERS.map((option) => (
               <View key={option.value} style={styles.flex}>
                 <Chip
-                  label={option.value}
+                  label={t(option.label)}
                   icon={option.icon}
                   stacked
                   selected={gender === option.value}
@@ -280,9 +282,9 @@ export function MemberForm({
         </View>
 
         <TextField
-          label="Mobile"
+          label={t('members.mobile')}
           icon="phone"
-          placeholder="Mobile number"
+          placeholder={t('common.mobile')}
           keyboardType="phone-pad"
           maxLength={16}
           {...field('phone')}
@@ -290,7 +292,7 @@ export function MemberForm({
         />
         {duplicate?.matchedBy === 'mobile' ? <ExistingMember member={duplicate.member!} matchedBy="mobile" /> : null}
         <TextField
-          label="Email"
+          label={t('common.email')}
           icon="mail"
           placeholder="name@example.com"
           autoCapitalize="none"
@@ -299,8 +301,8 @@ export function MemberForm({
         />
         {duplicate?.matchedBy === 'email' ? <ExistingMember member={duplicate.member!} matchedBy="email" /> : null}
         <DateField
-          label="Date of Birth"
-          placeholder="Optional"
+          label={t('members.date_of_birth')}
+          placeholder={t('common.optional')}
           value={values.date_of_birth}
           onChange={(value) => update('date_of_birth', value)}
           error={errors.date_of_birth}
@@ -310,12 +312,12 @@ export function MemberForm({
       </Card>
 
       <Card
-        title="Emergency Contact"
-        subtitle="Optional"
+        title={t('members.emergency_contact')}
+        subtitle={t('common.optional')}
         action={
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={showEmergency ? 'Hide emergency contact' : 'Add emergency contact'}
+            accessibilityLabel={showEmergency ? t('members.emergency_toggle_hide') : t('members.emergency_toggle_add')}
             hitSlop={10}
             onPress={() => setShowEmergency(!showEmergency)}>
             <Icon name={showEmergency ? 'chevronUp' : 'chevronDown'} color={theme.textSecondary} size={24} />
@@ -324,24 +326,24 @@ export function MemberForm({
         {showEmergency ? (
           <>
             <TextField
-              label="Contact Name"
-              placeholder="e.g. parent / spouse"
+              label={t('members.contact_name')}
+              placeholder={t('members.contact_name_placeholder')}
               autoCapitalize="words"
               {...field('emergency_contact_name')}
             />
             <TextField
-              label="Contact Mobile"
+              label={t('members.contact_mobile')}
               icon="phone"
-              placeholder="Mobile number"
+              placeholder={t('common.mobile')}
               keyboardType="phone-pad"
               maxLength={16}
               {...field('emergency_contact_phone')}
               onChangeText={(text) => update('emergency_contact_phone', text.replace(/[^\d+]/g, ''))}
             />
             <TextField
-              label="Address"
+              label={t('members.address')}
               icon="location"
-              placeholder="Home address"
+              placeholder={t('members.address_placeholder')}
               {...field('emergency_contact_address')}
             />
           </>
@@ -350,14 +352,14 @@ export function MemberForm({
 
       {member ? null : (
         <>
-        <Card title="Plan Details" subtitle="Choose a membership plan">
+        <Card title={t('members.plan_details')} subtitle={t('members.plan_details_subtitle')}>
 
           {plans.length === 0 ? (
             <View style={[styles.noPlans, { backgroundColor: theme.dangerSoft }]}>
               <Text style={[styles.noPlansText, { color: theme.danger }]}>
-                No plans found! First create your plans to add a member.
+                {t('members.no_plans')}
               </Text>
-              <Button title="Add Plan" icon="add" variant="danger" onPress={addPlan} />
+              <Button title={t('members.add_plan')} icon="add" variant="danger" onPress={addPlan} />
             </View>
           ) : (
             <PlanOptions plans={plans} value={planId} onChange={setPlanId} />
@@ -367,14 +369,14 @@ export function MemberForm({
           {plan ? (
             <>
               <DateField
-                label="Start Date"
+                label={t('members.start_date')}
                 required
                 value={values.start_date}
                 onChange={(value) => update('start_date', value)}
                 error={errors.start_date}
               />
               <TextField
-                label="Discount (₹)"
+                label={t('members.discount')}
                 icon="money"
                 placeholder="0"
                 keyboardType="decimal-pad"
@@ -386,7 +388,7 @@ export function MemberForm({
                 error={errors.discount}
                 hint={
                   discount.trim() && payable !== undefined
-                    ? ({ text: `Payable ${formatMoney(payable)}`, tone: 'muted' } as const)
+                    ? ({ text: t('members.payable_amount', { amount: formatMoney(payable) }), tone: 'muted' } as const)
                     : undefined
                 }
               />
@@ -395,23 +397,23 @@ export function MemberForm({
         </Card>
 
         <Card
-          title="Payment"
-          subtitle={recordPayment ? 'Money received now' : 'Turn on to record money received now.'}
+          title={t('members.payment')}
+          subtitle={recordPayment ? t('members.payment_on') : t('members.payment_off')}
           action={
             <Switch
               value={recordPayment}
               onValueChange={setRecordPayment}
               trackColor={{ true: theme.primary, false: theme.border }}
               thumbColor={theme.onPrimary}
-              accessibilityLabel="Record a payment"
+              accessibilityLabel={t('members.record_a_payment')}
             />
           }>
           {recordPayment ? (
             <>
               <TextField
-                label="Amount Received (₹)"
+                label={t('members.amount_received')}
                 icon="money"
-                placeholder={payable !== undefined ? `Up to ${payable}` : 'Choose a plan first'}
+                placeholder={payable !== undefined ? t('members.amount_up_to', { amount: payable }) : t('members.choose_plan_first')}
                 keyboardType="decimal-pad"
                 value={payment.amount}
                 onChangeText={(text) => {
@@ -425,16 +427,16 @@ export function MemberForm({
                 onChange={(method) => setPayment((current) => ({ ...current, method }))}
               />
               <TextField
-                label="Transaction Reference"
+                label={t('members.transaction_reference')}
                 icon="document"
-                placeholder="UPI / card reference (optional)"
+                placeholder={t('members.reference_placeholder')}
                 autoCapitalize="characters"
                 value={payment.reference}
                 onChangeText={(text) => setPayment((current) => ({ ...current, reference: text }))}
               />
               <TextField
-                label="Notes"
-                placeholder="Optional"
+                label={t('common.notes')}
+                placeholder={t('common.optional')}
                 value={payment.notes}
                 onChangeText={(text) => setPayment((current) => ({ ...current, notes: text }))}
               />
@@ -445,7 +447,7 @@ export function MemberForm({
       )}
 
       <Button
-        title={member ? 'Save Changes' : 'Add Member'}
+        title={member ? t('members.save_changes') : t('members.add_member_button')}
         trailingIcon={member ? undefined : 'arrowRight'}
         loading={submitting}
         onPress={submit}
@@ -457,8 +459,9 @@ export function MemberForm({
 /** Shown when the mobile number or email being added already belongs to a member of this business. */
 function ExistingMember({ member, matchedBy }: { member: Member; matchedBy: 'mobile' | 'email' }) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
-  const status = membershipStatus(member);
+  const status = membershipStatus(member, t);
   const canRenew = member.status !== 'live' && member.status !== 'upcoming';
   const params = { id: account.id, memberId: member.id };
 
@@ -466,13 +469,15 @@ function ExistingMember({ member, matchedBy }: { member: Member; matchedBy: 'mob
     <View style={[styles.existing, { backgroundColor: theme.warningSoft, borderColor: theme.warning }]}>
       <View style={styles.existingHeader}>
         <Text style={[styles.existingText, { color: theme.text }]}>
-          This {matchedBy === 'mobile' ? 'mobile number' : 'email'} is already registered: {memberName(member)} (#
-          {member.member_code})
+          {t(matchedBy === 'mobile' ? 'members.existing_mobile' : 'members.existing_email', {
+            name: memberName(member),
+            code: member.member_code,
+          })}
         </Text>
         <StatusPill {...status} />
       </View>
       <Button
-        title={canRenew ? `Renew ${member.first_name}` : `Open ${member.first_name}`}
+        title={canRenew ? t('members.renew_name', { name: member.first_name }) : t('members.open_name', { name: member.first_name })}
         icon={canRenew ? 'renew' : 'person'}
         variant="secondary"
         onPress={() =>

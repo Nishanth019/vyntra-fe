@@ -27,8 +27,8 @@ import { useTheme } from "@/hooks/use-theme";
 import { useWideLayout } from "@/hooks/use-wide-layout";
 import { api } from "@/lib/api";
 import { useBusiness } from "@/lib/business";
+import { useT } from "@/lib/i18n";
 import {
-  AUTO_INACTIVE_NOTE,
   isMemberFilterKey,
   MEMBER_FILTERS,
   type MemberFilterKey,
@@ -42,6 +42,7 @@ export default function MembersScreen() {
 
 function GymMembers() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
   // In a desktop browser the list is centered at the same width as the header.
   const page = useWideLayout()
@@ -131,12 +132,12 @@ function GymMembers() {
   return (
     <>
       <TabHeader
-        title="Members"
-        subtitle="Manage your members"
+        title={t("members.title")}
+        subtitle={t("members.subtitle")}
         action={
           <View style={styles.headerActions}>
-            <HeaderButton icon="upload" label="Import members" onPress={importMembers} />
-            <HeaderButton icon="add" label="Add member" filled onPress={addMember} />
+            <HeaderButton icon="upload" label={t("members.import_members")} onPress={importMembers} />
+            <HeaderButton icon="add" label={t("members.add_member")} filled onPress={addMember} />
           </View>
         }
       />
@@ -144,10 +145,10 @@ function GymMembers() {
       <View style={[styles.search, page]}>
         <SubscriptionBanner />
         <TextField
-          label="Search members"
+          label={t("members.search_label")}
           hideLabel
           icon="search"
-          placeholder="Search name, phone, email or ID"
+          placeholder={t("members.search_placeholder")}
           value={searchText}
           onChangeText={setSearchText}
           autoCapitalize="none"
@@ -177,7 +178,7 @@ function GymMembers() {
           >
             <Chip
               pill
-              label={item.label}
+              label={t(item.label)}
               count={counts?.[item.key] ?? 0}
               selected={item.key === filter}
               onPress={() => selectFilter(item.key)}
@@ -189,7 +190,7 @@ function GymMembers() {
       {filter === "expired" || filter === "inactive" ? (
         <View style={[styles.note, { backgroundColor: theme.primarySoft }]}>
           <Text style={[styles.noteText, { color: theme.primary }]}>
-            {AUTO_INACTIVE_NOTE}
+            {t("members.auto_inactive_note")}
           </Text>
         </View>
       ) : null}
@@ -243,19 +244,19 @@ function GymMembers() {
           ListEmptyComponent={
             <EmptyState
               icon="personOff"
-              title="No Members Found"
+              title={t("members.list_none_found")}
               message={
                 search
-                  ? `Nobody matches "${search}".`
+                  ? t("members.no_match", { search })
                   : filter === "all"
-                    ? "Add your first member to get started."
+                    ? t("members.empty_message")
                     : undefined
               }
               action={
                 filter === "all" && !search ? (
                   <View style={styles.emptyActions}>
-                    <Button title="Add Member" icon="personAdd" onPress={addMember} />
-                    <Button title="Import from Excel" icon="upload" variant="secondary" onPress={importMembers} />
+                    <Button title={t("members.add_member_button")} icon="personAdd" onPress={addMember} />
+                    <Button title={t("members.import_from_excel")} icon="upload" variant="secondary" onPress={importMembers} />
                   </View>
                 ) : null
               }

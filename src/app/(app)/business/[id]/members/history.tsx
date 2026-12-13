@@ -16,6 +16,7 @@ import { api, type MemberActivity, type Membership, type Payment } from '@/lib/a
 import { useBusiness } from '@/lib/business';
 import { daysUntil, formatDate, formatTime, toISODate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
+import { useT, type t as plainT } from '@/lib/i18n';
 import { paymentMethodLabel } from '@/lib/payments';
 import { isPg } from '@/lib/pg';
 
@@ -47,10 +48,10 @@ const ACTIVITY_STYLES: Record<string, { icon: IconName; tone: Tone }> = {
   DEPOSIT_DEDUCT: { icon: 'wallet', tone: 'warning' },
 };
 
-function membershipPill(membership: Membership): { label: string; tone: Tone } {
-  if (daysUntil(membership.end_date) < 0) return { label: 'Ended', tone: 'neutral' };
-  if (daysUntil(membership.start_date) > 0) return { label: 'Upcoming', tone: 'accent' };
-  return { label: 'Current', tone: 'success' };
+function membershipPill(membership: Membership, t: typeof plainT): { label: string; tone: Tone } {
+  if (daysUntil(membership.end_date) < 0) return { label: t('members.plan_ended'), tone: 'neutral' };
+  if (daysUntil(membership.start_date) > 0) return { label: t('members.plan_upcoming'), tone: 'accent' };
+  return { label: t('members.plan_current'), tone: 'success' };
 }
 
 /** Everything that happened to a member (timeline), or their plans with payments and dues. */
@@ -58,6 +59,7 @@ export default function MemberHistoryScreen() {
   const memberId = Number(useLocalSearchParams<{ memberId: string }>().memberId);
   const [view, setView] = useState<HistoryView>('timeline');
   const { account } = useBusiness();
+  const t = useT();
 
   // A PG tenant's bills and payments are on their profile; here is just the timeline.
   if (isPg(account)) return <Timeline memberId={memberId} />;
@@ -67,8 +69,8 @@ export default function MemberHistoryScreen() {
       <View style={styles.toggle}>
         <Segmented
           options={[
-            { key: 'timeline', label: 'Timeline' },
-            { key: 'plans', label: 'Plans & Payments' },
+            { key: 'timeline', label: t('members.timeline') },
+            { key: 'plans', label: t('members.plans_and_payments') },
           ]}
           value={view}
           onChange={setView}
@@ -81,6 +83,7 @@ export default function MemberHistoryScreen() {
 
 function Timeline({ memberId }: { memberId: number }) {
   const { account } = useBusiness();
+  const t = useT();
   const fetchPage = useCallback(
     (page: number) => api.memberActivity(account.id, memberId, page),
     [account.id, memberId],
@@ -100,8 +103,8 @@ function Timeline({ memberId }: { memberId: number }) {
       ListEmptyComponent={
         <EmptyState
           icon="history"
-          title="No history yet"
-          message="Changes are recorded from now on: renewals, plan changes, payments and edits."
+          title={t('members.no_history')}
+          message={t('members.no_history_message')}
         />
       }
       ListFooterComponent={list.loadingMore ? <Loading /> : null}
@@ -111,6 +114,7 @@ function Timeline({ memberId }: { memberId: number }) {
 
 function ActivityRow({ activity, last }: { activity: MemberActivity; last: boolean }) {
   const theme = useTheme();
+  const t = useT();
   const style = ACTIVITY_STYLES[activity.activity_type] ?? { icon: 'info', tone: 'neutral' };
   const colors = useToneColors(style.tone);
   const when = `${formatDate(toISODate(new Date(activity.created_at)))}, ${formatTime(activity.created_at)}`;
@@ -126,7 +130,7 @@ function ActivityRow({ activity, last }: { activity: MemberActivity; last: boole
       <View style={[styles.activityBody, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Text style={[styles.activityText, { color: theme.text }]}>{activity.description}</Text>
         <Text style={[styles.activityMeta, { color: theme.textSecondary }]}>
-          {when} · {activity.created_by ?? 'Automatic'}
+          {when} · {activity.created_by ?? t('members.automatic')}
         </Text>
       </View>
     </View>
@@ -135,6 +139,7 @@ function ActivityRow({ activity, last }: { activity: MemberActivity; last: boole
 
 function Plans({ memberId }: { memberId: number }) {
   const { account } = useBusiness();
+  const t = useT();
   const fetchPage = useCallback(
     (page: number) => api.memberships(account.id, memberId, page),
     [account.id, memberId],
@@ -152,7 +157,7 @@ function Plans({ memberId }: { memberId: number }) {
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.4}
       ListEmptyComponent={
-        <EmptyState icon="plans" title="No memberships yet" message="This member has no membership history." />
+        <EmptyState icon="plans" title={t('members.no_memberships')} message={t('members.no_memberships_message')} />
       }
       ListFooterComponent={list.loadingMore ? <Loading /> : null}
     />
@@ -161,6 +166,7 @@ function Plans({ memberId }: { memberId: number }) {
 
 function MembershipCard({ membership }: { membership: Membership }) {
   const theme = useTheme();
+  const t = useT();
   const balance = Number(membership.balance);
 
   return (
@@ -172,14 +178,14 @@ function MembershipCard({ membership }: { membership: Membership }) {
             {formatDate(membership.start_date)} – {formatDate(membership.end_date)}
           </Text>
         </View>
-        <StatusPill {...membershipPill(membership)} />
+        <StatusPill {...membershipPill(membership, t)} />
       </View>
 
       <View style={[styles.duesRow, { borderColor: theme.border }]}>
-        <Stat label="Payable" value={formatMoney(membership.net_payable)} color={theme.text} />
-        <Stat label="Paid" value={formatMoney(membership.amount_paid)} color={theme.success} />
+        <Stat label={t('members.payable')} value={formatMoney(membership.net_payable)} color={theme.text} />
+        <Stat label={t('members.paid')} value={formatMoney(membership.amount_paid)} color={theme.success} />
         <Stat
-          label="Balance"
+          label={t('members.balance')}
           value={formatMoney(membership.balance)}
           color={balance > 0 ? theme.danger : theme.textSecondary}
         />
@@ -187,7 +193,7 @@ function MembershipCard({ membership }: { membership: Membership }) {
 
       {Number(membership.discount) > 0 ? (
         <Text style={[styles.note, { color: theme.textSecondary }]}>
-          {formatMoney(membership.discount)} discount on {formatMoney(membership.amount)}.
+          {t('members.discount_on', { discount: formatMoney(membership.discount), amount: formatMoney(membership.amount) })}
         </Text>
       ) : null}
 
@@ -198,7 +204,7 @@ function MembershipCard({ membership }: { membership: Membership }) {
           ))}
         </View>
       ) : (
-        <Text style={[styles.note, { color: theme.textSecondary }]}>No payments recorded.</Text>
+        <Text style={[styles.note, { color: theme.textSecondary }]}>{t('members.no_payments')}</Text>
       )}
     </Card>
   );

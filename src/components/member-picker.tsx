@@ -10,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, type Member } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 
 type MemberPickerProps = {
   visible: boolean;
@@ -22,6 +23,7 @@ type MemberPickerProps = {
 /** A searchable sheet for choosing one member. */
 export function MemberPicker({ visible, onClose, onSelect, activeOnly = false }: MemberPickerProps) {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
 
   const [searchText, setSearchText] = useState('');
@@ -66,17 +68,17 @@ export function MemberPicker({ visible, onClose, onSelect, activeOnly = false }:
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.sheet, { backgroundColor: theme.background }]}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: theme.text }]}>Select Member</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose}>
+          <Text style={[styles.title, { color: theme.text }]}>{t('members.select_member')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} onPress={onClose}>
             <Icon name="close" color={theme.text} size={24} />
           </Pressable>
         </View>
         <View style={styles.search}>
           <TextField
-            label="Search members"
+            label={t('members.search_label')}
             hideLabel
             icon="search"
-            placeholder="Name, phone or member ID"
+            placeholder={t('members.picker_placeholder')}
             autoCapitalize="none"
             value={searchText}
             onChangeText={setSearchText}
@@ -107,8 +109,8 @@ export function MemberPicker({ visible, onClose, onSelect, activeOnly = false }:
             ListEmptyComponent={
               <EmptyState
                 icon="personOff"
-                title="No members found"
-                message={searchText ? 'Try a different name, phone or ID.' : undefined}
+                title={t('members.picker_none_found')}
+                message={searchText ? t('members.picker_try_different') : undefined}
               />
             }
           />

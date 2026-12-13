@@ -12,6 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, type MemberImportResult, type UploadFile } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 import { MEMBER_IMPORT_TEMPLATE_URL } from '@/lib/links';
 
 const FILE_TYPES = [
@@ -23,6 +24,7 @@ const FILE_TYPES = [
 /** Bring a gym's existing members in from Excel or CSV: check the file first, then import the good rows. */
 export default function ImportMembersScreen() {
   const theme = useTheme();
+  const t = useT();
   const { account } = useBusiness();
 
   const [file, setFile] = useState<UploadFile | null>(null);
@@ -67,20 +69,23 @@ export default function ImportMembersScreen() {
   }
 
   const problems = (done ?? check)?.rows.filter((row) => !row.ok) ?? [];
-
+  const doneMessage = (created: number, skipped: number) =>
+    skipped
+      ? created === 1
+        ? t('members.import_done_skipped_one', { count: created, skipped })
+        : t('members.import_done_skipped_other', { count: created, skipped })
+      : created === 1
+        ? t('members.import_done_one', { count: created })
+        : t('members.import_done_other', { count: created });
   return (
     <Screen>
-      <Card title="Import members from Excel" subtitle="Move your whole register into Manaze in one go." tone="accent">
-        <Step number={1} text="Add your membership plans first. The Plan column must match a plan name, e.g. Monthly." />
-        <Step number={2} text="Download the template, or use your own sheet with the same column headings." />
-        <Step number={3} text="Fill one member per row and save as Excel (.xlsx) or CSV, then choose the file below." />
-        <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Required: First Name, Plan, Start Date. Dates as DD-MM-YYYY. Leave Member ID empty to number them
-          automatically. Add End Date if a plan doesn&apos;t end on its usual day, and Amount Paid to record what
-          they&apos;ve paid.
-        </Text>
+      <Card title={t('members.import_title')} subtitle={t('members.import_subtitle')} tone="accent">
+        <Step number={1} text={t('members.import_step_1')} />
+        <Step number={2} text={t('members.import_step_2')} />
+        <Step number={3} text={t('members.import_step_3')} />
+        <Text style={[styles.hint, { color: theme.textSecondary }]}>{t('members.import_hint')}</Text>
         <Button
-          title="Download Template"
+          title={t('members.download_template')}
           icon="download"
           variant="secondary"
           onPress={() => Linking.openURL(MEMBER_IMPORT_TEMPLATE_URL)}
@@ -90,7 +95,7 @@ export default function ImportMembersScreen() {
       {error ? <ErrorBanner message={error} /> : null}
 
       <Button
-        title={file ? 'Choose Another File' : 'Choose File'}
+        title={file ? t('members.choose_another_file') : t('members.choose_file')}
         icon="upload"
         variant={check?.ok ? 'secondary' : 'primary'}
         loading={busy === 'checking'}
@@ -99,11 +104,15 @@ export default function ImportMembersScreen() {
       />
 
       {check ? (
-        <Card title={file?.name ?? 'Your file'} subtitle={`${check.total} member(s) found`}>
+        <Card title={file?.name ?? t('members.your_file')} subtitle={t('members.import_found', { count: check.total })}>
           <Summary ok={check.ok} problems={check.total - check.ok} />
           {check.ok > 0 ? (
             <Button
-              title={`Import ${check.ok} Member${check.ok === 1 ? '' : 's'}`}
+              title={
+                check.ok === 1
+                  ? t('members.import_button_one', { count: check.ok })
+                  : t('members.import_button_other', { count: check.ok })
+              }
               icon="check"
               loading={busy === 'importing'}
               disabled={busy !== null}
@@ -112,21 +121,19 @@ export default function ImportMembersScreen() {
           ) : null}
           {problems.length ? (
             <Text style={[styles.hint, { color: theme.textSecondary }]}>
-              Rows with problems are skipped. Fix them in your file and import it again later; members already
-              imported will show as duplicate Member IDs.
+              {t('members.import_skip_note')}
             </Text>
           ) : null}
         </Card>
       ) : null}
 
       {done ? (
-        <Card title="Import finished" tone="success">
+        <Card title={t('members.import_finished')} tone="success">
           <Text style={[styles.doneText, { color: theme.text }]}>
-            {done.created} member{done.created === 1 ? '' : 's'} added
-            {problems.length ? `, ${problems.length} skipped` : ''}.
+            {doneMessage(done.created, problems.length)}
           </Text>
           <Button
-            title="Go to Members"
+            title={t('members.go_to_members')}
             icon="people"
             onPress={() => router.replace({ pathname: '/business/[id]/members', params: { id: account.id } })}
           />
@@ -134,11 +141,11 @@ export default function ImportMembersScreen() {
       ) : null}
 
       {problems.length ? (
-        <Card title="Rows with problems" subtitle="Row numbers match your file.">
+        <Card title={t('members.rows_with_problems')} subtitle={t('members.rows_match_file')}>
           {problems.slice(0, 100).map((row) => (
             <View key={row.row} style={styles.problem}>
               <Text style={[styles.problemTitle, { color: theme.text }]}>
-                Row {row.row}
+                {t('members.row_number', { row: row.row })}
                 {row.name ? ` · ${row.name}` : ''}
               </Text>
               {row.errors.map((message) => (
@@ -150,7 +157,7 @@ export default function ImportMembersScreen() {
           ))}
           {problems.length > 100 ? (
             <Text style={[styles.hint, { color: theme.textSecondary }]}>
-              …and {problems.length - 100} more.
+              {t('members.and_more', { count: problems.length - 100 })}
             </Text>
           ) : null}
         </Card>
@@ -173,16 +180,17 @@ function Step({ number, text }: { number: number; text: string }) {
 
 function Summary({ ok, problems }: { ok: number; problems: number }) {
   const theme = useTheme();
+  const t = useT();
   return (
     <View style={styles.summary}>
       <View style={styles.summaryItem}>
         <Icon name="checkCircle" color={theme.success} size={20} />
-        <Text style={[styles.summaryText, { color: theme.text }]}>{ok} ready to import</Text>
+        <Text style={[styles.summaryText, { color: theme.text }]}>{t('members.ready_to_import', { count: ok })}</Text>
       </View>
       {problems ? (
         <View style={styles.summaryItem}>
           <Icon name="warning" color={theme.danger} size={20} />
-          <Text style={[styles.summaryText, { color: theme.text }]}>{problems} with problems</Text>
+          <Text style={[styles.summaryText, { color: theme.text }]}>{t('members.with_problems', { count: problems })}</Text>
         </View>
       ) : null}
     </View>
