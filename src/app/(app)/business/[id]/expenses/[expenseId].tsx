@@ -7,8 +7,10 @@ import { useResource } from '@/hooks/use-resource';
 import { api } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
 import { confirm } from '@/lib/confirm';
+import { useT } from '@/lib/i18n';
 
 export default function EditExpenseScreen() {
+  const t = useT();
   const { account } = useBusiness();
   const expenseId = Number(useLocalSearchParams<{ expenseId: string }>().expenseId);
 
@@ -25,7 +27,11 @@ export default function EditExpenseScreen() {
         router.back();
       }}
       onDelete={async () => {
-        const ok = await confirm('Delete expense?', `${expense.description} will be removed.`, 'Delete');
+        const ok = await confirm(
+          t('expenses.delete_title'),
+          t('expenses.delete_message', { description: expense.description }),
+          t('common.delete'),
+        );
         if (!ok) return;
         await api.deleteExpense(account.id, expense.id);
         router.back();

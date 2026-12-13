@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ApiError, type Expense, type ExpenseCategory, type ExpenseInput } from '@/lib/api';
 import { isValidISODate, toISODate } from '@/lib/dates';
 import { EXPENSE_CATEGORIES } from '@/lib/expenses';
+import { useT } from '@/lib/i18n';
 
 type ExpenseFormProps = {
   expense?: Expense;
@@ -23,6 +24,7 @@ type ExpenseFormProps = {
 
 export function ExpenseForm({ expense, onSubmit, onDelete }: ExpenseFormProps) {
   const theme = useTheme();
+  const t = useT();
   const [category, setCategory] = useState<ExpenseCategory | ''>(expense?.category ?? '');
   const [amount, setAmount] = useState(expense ? String(Number(expense.amount)) : '');
   const [date, setDate] = useState(expense?.expense_date ?? toISODate(new Date()));
@@ -40,10 +42,10 @@ export function ExpenseForm({ expense, onSubmit, onDelete }: ExpenseFormProps) {
 
   async function submit() {
     const next: Record<string, string> = {};
-    if (!category) next.category = 'Choose a category.';
-    if (!(Number(amount) > 0)) next.amount = 'Enter the amount.';
-    if (!description.trim()) next.description = 'Say what it was for.';
-    if (!isValidISODate(date)) next.expense_date = 'Choose the date.';
+    if (!category) next.category = t('expenses.category_required');
+    if (!(Number(amount) > 0)) next.amount = t('expenses.amount_required');
+    if (!description.trim()) next.description = t('expenses.description_required');
+    if (!isValidISODate(date)) next.expense_date = t('expenses.date_required');
     setErrors(next);
     setFormError(next.category ?? '');
     if (Object.keys(next).length || !category) return;
@@ -80,20 +82,20 @@ export function ExpenseForm({ expense, onSubmit, onDelete }: ExpenseFormProps) {
 
   return (
     <Screen>
-      {locked ? <ErrorBanner message="This is a staff salary. Change or undo it from Staff Salaries." /> : null}
+      {locked ? <ErrorBanner message={t('expenses.salary_locked')} /> : null}
       {formError ? <ErrorBanner message={formError} /> : null}
-      <Card title="Category">
+      <Card title={t('expenses.category')}>
         <View style={styles.chips}>
           {categories.map((item) => (
             <View key={item.value} style={styles.chip}>
-              <Chip label={item.label} icon={item.icon} selected={category === item.value} onPress={() => !locked && setCategory(item.value)} />
+              <Chip label={t(item.label)} icon={item.icon} selected={category === item.value} onPress={() => !locked && setCategory(item.value)} />
             </View>
           ))}
         </View>
       </Card>
-      <Card title="Details">
+      <Card title={t('expenses.details')}>
         <TextField
-          label="Amount (₹)"
+          label={t('expenses.amount_label')}
           required
           icon="rupee"
           keyboardType="decimal-pad"
@@ -104,28 +106,35 @@ export function ExpenseForm({ expense, onSubmit, onDelete }: ExpenseFormProps) {
           error={errors.amount}
         />
         <TextField
-          label="For"
+          label={t('expenses.for')}
           required
           icon="document"
-          placeholder="e.g. October electricity bill"
+          placeholder={t('expenses.for_placeholder')}
           editable={!locked}
           value={description}
           onChangeText={setDescription}
           error={errors.description}
         />
-        <DateField label="Date" required value={date} onChange={setDate} maximumDate={new Date()} error={errors.expense_date} />
-        <TextField label="Paid To (Optional)" icon="store" placeholder="e.g. TSSPDCL, plumber" editable={!locked} value={vendor} onChangeText={setVendor} />
+        <DateField label={t('common.date')} required value={date} onChange={setDate} maximumDate={new Date()} error={errors.expense_date} />
+        <TextField
+          label={t('expenses.paid_to')}
+          icon="store"
+          placeholder={t('expenses.paid_to_placeholder')}
+          editable={!locked}
+          value={vendor}
+          onChangeText={setVendor}
+        />
         <PaymentMethodPicker value={method} onChange={(value) => !locked && setMethod(value)} />
-        <TextField label="Notes (Optional)" multiline maxLength={1000} editable={!locked} value={notes} onChangeText={setNotes} />
+        <TextField label={t('expenses.notes')} multiline maxLength={1000} editable={!locked} value={notes} onChangeText={setNotes} />
       </Card>
       {/* Repeated by the button: on a long form the one at the top is out of sight. */}
       {formError ? <ErrorBanner message={formError} /> : null}
       {locked ? null : (
-        <Button title={expense ? 'Save Expense' : 'Add Expense'} icon="check" loading={submitting} onPress={submit} />
+        <Button title={expense ? t('expenses.save_expense') : t('expenses.add_expense')} icon="check" loading={submitting} onPress={submit} />
       )}
       {onDelete && !locked ? (
         <Button
-          title="Delete Expense"
+          title={t('expenses.delete_expense')}
           icon="trash"
           variant="danger"
           loading={deleting}

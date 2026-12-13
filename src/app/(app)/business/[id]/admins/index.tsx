@@ -13,10 +13,14 @@ import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type AccountAdmin } from '@/lib/api';
 import { useBusiness } from '@/lib/business';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+
+const ROLES: Record<string, string> = { OWNER: 'admins.role_owner', ADMIN: 'admins.role_admin' };
 
 /** Everyone who can log in and manage this business. */
 export default function AdminsScreen() {
+  const t = useT();
   const { account } = useBusiness();
   const params = { id: account.id };
 
@@ -27,7 +31,7 @@ export default function AdminsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label="Add admin" filled onPress={addAdmin} /> }} />
+      <Stack.Screen options={{ headerRight: () => <HeaderButton icon="add" label={t('admins.add_admin_label')} filled onPress={addAdmin} /> }} />
       {!admins ? (
         <LoadingState error={error} onRetry={retry} />
       ) : (
@@ -50,6 +54,7 @@ export default function AdminsScreen() {
 
 function AdminCard({ accountAdmin, onEdit }: { accountAdmin: AccountAdmin; onEdit: () => void }) {
   const theme = useTheme();
+  const t = useT();
   const { admin: me } = useSession();
   const { admin, role, is_active } = accountAdmin;
   const isSelf = admin.id === me?.id;
@@ -62,29 +67,28 @@ function AdminCard({ accountAdmin, onEdit }: { accountAdmin: AccountAdmin; onEdi
         </View>
         <View style={styles.flex}>
           <Text style={[styles.name, { color: theme.onPrimary }]} numberOfLines={2}>
-            {admin.full_name}
-            {isSelf ? ' (You)' : ''}
+            {isSelf ? t('admins.name_you', { name: admin.full_name }) : admin.full_name}
           </Text>
-          <Text style={[styles.role, { color: theme.onPrimary }]}>{role.toLowerCase()}</Text>
+          <Text style={[styles.role, { color: theme.onPrimary }]}>{ROLES[role] ? t(ROLES[role]) : role.toLowerCase()}</Text>
         </View>
         <View style={[styles.userId, { backgroundColor: theme.surface }]}>
-          <Text style={[styles.userIdLabel, { color: theme.primary }]}>USER ID</Text>
+          <Text style={[styles.userIdLabel, { color: theme.primary }]}>{t('admins.user_id')}</Text>
           <Text style={[styles.userIdValue, { color: theme.primary }]}>{admin.id}</Text>
         </View>
       </View>
 
       <View style={styles.body}>
         <View style={styles.tiles}>
-          <InfoTile icon="mail" label="Email" value={admin.email} />
-          <InfoTile icon="phone" label="Mobile No." value={admin.mobile_no} />
+          <InfoTile icon="mail" label={t('common.email')} value={admin.email} />
+          <InfoTile icon="phone" label={t('admins.mobile_label')} value={admin.mobile_no} />
         </View>
         <View style={[styles.access, { borderColor: theme.border }]}>
           <Icon name={is_active ? 'login' : 'block'} color={is_active ? theme.success : theme.danger} size={18} />
           <Text style={[styles.accessText, { color: is_active ? theme.success : theme.danger }]}>
-            Login Access: {is_active ? 'Allowed' : 'Blocked'}
+            {t(is_active ? 'admins.login_allowed' : 'admins.login_blocked')}
           </Text>
         </View>
-        <Button title="Edit" icon="edit" variant="secondary" onPress={onEdit} />
+        <Button title={t('common.edit')} icon="edit" variant="secondary" onPress={onEdit} />
       </View>
     </View>
   );
@@ -92,6 +96,7 @@ function AdminCard({ accountAdmin, onEdit }: { accountAdmin: AccountAdmin; onEdi
 
 function InfoTile({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   const theme = useTheme();
+  const t = useT();
 
   return (
     <View style={[styles.tile, { borderColor: theme.border }]}>
@@ -105,7 +110,7 @@ function InfoTile({ icon, label, value }: { icon: IconName; label: string; value
         adjustsFontSizeToFit
         minimumFontScale={0.7}
         selectable>
-        {value}
+        {value || t('common.not_set')}
       </Text>
     </View>
   );

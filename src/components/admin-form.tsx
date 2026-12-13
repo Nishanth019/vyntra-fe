@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, type AccountAdmin, type AccountAdminInput, type SignupInput } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { isValidMobile, MOBILE_ERROR } from '@/lib/mobile';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +32,7 @@ type AdminFormProps =
 /** Add an admin (a new login) or edit one's details and access to this business. */
 export function AdminForm(props: AdminFormProps) {
   const theme = useTheme();
+  const t = useT();
   const editing = props.accountAdmin;
 
   const [values, setValues] = useState({
@@ -50,11 +51,7 @@ export function AdminForm(props: AdminFormProps) {
   async function remove() {
     if (!props.accountAdmin) return;
     const name = props.accountAdmin.admin.full_name;
-    const ok = await confirm(
-      `Remove ${name}?`,
-      `${name} will lose access to this business straight away. Their login isn't deleted, and you can add them again later.`,
-      'Remove',
-    );
+    const ok = await confirm(t('admins.remove_title', { name }), t('admins.remove_message', { name }), t('common.remove'));
     if (!ok) return;
     setFormError('');
     setRemoving(true);
@@ -79,10 +76,10 @@ export function AdminForm(props: AdminFormProps) {
       email: values.email.trim().toLowerCase(),
     };
     const nextErrors: Record<string, string> = {};
-    if (!input.full_name) nextErrors.full_name = 'Enter their full name.';
+    if (!input.full_name) nextErrors.full_name = t('admins.full_name_required');
     if (!isValidMobile(input.mobile_no)) nextErrors.mobile_no = t(MOBILE_ERROR);
-    if (!EMAIL_PATTERN.test(input.email)) nextErrors.email = 'Enter a valid email address.';
-    if (!editing && values.password.length < 8) nextErrors.password = 'Use at least 8 characters.';
+    if (!EMAIL_PATTERN.test(input.email)) nextErrors.email = t('admins.email_invalid');
+    if (!editing && values.password.length < 8) nextErrors.password = t('admins.password_short');
     setErrors(nextErrors);
     setFormError('');
     if (Object.keys(nextErrors).length > 0) return;
@@ -119,18 +116,18 @@ export function AdminForm(props: AdminFormProps) {
     <Screen>
       {!editing ? (
         <Card
-          title="Add an admin"
-          subtitle="They'll log in with this email or mobile number and password, and can manage this business."
+          title={t('admins.add_title')}
+          subtitle={t('admins.add_subtitle')}
           tone="accent"
         />
       ) : null}
 
       {formError ? <ErrorBanner message={formError} /> : null}
 
-      <Card title="Admin Details">
-        <TextField label="Name" required icon="person" placeholder="Full name" autoCapitalize="words" {...field('full_name')} />
+      <Card title={t('admins.details')}>
+        <TextField label={t('common.name')} required icon="person" placeholder={t('admins.full_name_placeholder')} autoCapitalize="words" {...field('full_name')} />
         <TextField
-          label="Mobile No."
+          label={t('admins.mobile_label')}
           required
           icon="phone"
           placeholder="9876543210"
@@ -140,7 +137,7 @@ export function AdminForm(props: AdminFormProps) {
           onChangeText={(text) => update('mobile_no', text.replace(/\D/g, ''))}
         />
         <TextField
-          label="Email"
+          label={t('common.email')}
           required
           icon="mail"
           placeholder="name@example.com"
@@ -150,11 +147,11 @@ export function AdminForm(props: AdminFormProps) {
         />
         {!editing ? (
           <TextField
-            label="Password"
+            label={t('admins.password')}
             required
             icon="lock"
             password
-            placeholder="At least 8 characters"
+            placeholder={t('admins.password_placeholder')}
             autoCapitalize="none"
             autoComplete="new-password"
             {...field('password')}
@@ -164,9 +161,9 @@ export function AdminForm(props: AdminFormProps) {
         {props.accountAdmin && !props.isSelf ? (
           <View style={styles.switchRow}>
             <View style={styles.flex}>
-              <Text style={[styles.label, { color: theme.text }]}>Login Access</Text>
+              <Text style={[styles.label, { color: theme.text }]}>{t('admins.login_access')}</Text>
               <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                Turn off to block them from this business.
+                {t('admins.login_access_hint')}
               </Text>
             </View>
             <Switch
@@ -179,10 +176,10 @@ export function AdminForm(props: AdminFormProps) {
         ) : null}
       </Card>
 
-      <Button title={editing ? 'Save Changes' : 'Add Admin'} loading={submitting} onPress={submit} />
+      <Button title={editing ? t('admins.save_changes') : t('admins.add_admin')} loading={submitting} onPress={submit} />
       {canRemove && props.accountAdmin ? <SetPasswordCard onSetPassword={props.onSetPassword} /> : null}
       {canRemove ? (
-        <Button title="Remove from Business" variant="destructive" loading={removing} onPress={remove} />
+        <Button title={t('admins.remove_from_business')} variant="destructive" loading={removing} onPress={remove} />
       ) : null}
     </Screen>
   );
@@ -191,6 +188,7 @@ export function AdminForm(props: AdminFormProps) {
 /** For an admin who forgot their password: the owner sets a new one and tells them. */
 function SetPasswordCard({ onSetPassword }: { onSetPassword: (password: string) => Promise<void> }) {
   const theme = useTheme();
+  const t = useT();
   const [values, setValues] = useState({ next: '', confirm: '' });
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
@@ -203,8 +201,8 @@ function SetPasswordCard({ onSetPassword }: { onSetPassword: (password: string) 
 
   async function save() {
     const nextErrors: Record<string, string> = {};
-    if (values.next.length < 8) nextErrors.next = 'Use at least 8 characters.';
-    if (values.confirm !== values.next) nextErrors.confirm = "Passwords don't match.";
+    if (values.next.length < 8) nextErrors.next = t('admins.password_short');
+    if (values.confirm !== values.next) nextErrors.confirm = t('admins.password_mismatch');
     setErrors(nextErrors);
     setMessage(null);
     if (Object.keys(nextErrors).length > 0) return;
@@ -213,7 +211,7 @@ function SetPasswordCard({ onSetPassword }: { onSetPassword: (password: string) 
     try {
       await onSetPassword(values.next);
       setValues({ next: '', confirm: '' });
-      setMessage({ text: 'Password updated. Share the new password with them; they have been signed out.', success: true });
+      setMessage({ text: t('admins.password_updated'), success: true });
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       setErrors({ next: e.fieldErrors.new_password });
@@ -224,7 +222,7 @@ function SetPasswordCard({ onSetPassword }: { onSetPassword: (password: string) 
   }
 
   return (
-    <Card title="Set New Password" subtitle="If they forgot their password, set a new one here and tell them.">
+    <Card title={t('admins.set_password_title')} subtitle={t('admins.set_password_subtitle')}>
       {message ? (
         message.success ? (
           <Text style={[styles.hint, { color: theme.success }]}>{message.text}</Text>
@@ -233,10 +231,10 @@ function SetPasswordCard({ onSetPassword }: { onSetPassword: (password: string) 
         )
       ) : null}
       <TextField
-        label="New Password"
+        label={t('admins.new_password')}
         icon="lock"
         password
-        placeholder="At least 8 characters"
+        placeholder={t('admins.password_placeholder')}
         autoCapitalize="none"
         autoComplete="new-password"
         value={values.next}
@@ -244,17 +242,17 @@ function SetPasswordCard({ onSetPassword }: { onSetPassword: (password: string) 
         error={errors.next}
       />
       <TextField
-        label="Confirm Password"
+        label={t('admins.confirm_password')}
         icon="lock"
         password
-        placeholder="Re-enter password"
+        placeholder={t('admins.confirm_password_placeholder')}
         autoCapitalize="none"
         autoComplete="new-password"
         value={values.confirm}
         onChangeText={(text) => update('confirm', text)}
         error={errors.confirm}
       />
-      <Button title="Set Password" variant="secondary" icon="lock" loading={saving} onPress={save} />
+      <Button title={t('admins.set_password')} variant="secondary" icon="lock" loading={saving} onPress={save} />
     </Card>
   );
 }

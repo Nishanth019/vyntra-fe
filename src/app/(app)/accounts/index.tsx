@@ -14,12 +14,15 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { useLanguage, useT } from '@/lib/i18n';
 
 /** The admin's organisations of one business type, or a prompt to add the first one. */
 export default function AccountsScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{ typeId: string; typeName: string }>();
   const typeId = Number(params.typeId);
-  const typeName = params.typeName ?? 'Business';
+  const typeName = params.typeName ?? t('settings.business');
+  const typeWord = useTypeWord(typeName);
 
   const fetchAccounts = useCallback(
     () =>
@@ -47,8 +50,8 @@ export default function AccountsScreen() {
 
   return (
     <Screen
-      title="Choose an organisation"
-      subtitle={`Pick which ${typeName.toLowerCase()} you want to manage.`}
+      title={t('settings.choose_organisation')}
+      subtitle={t('settings.pick_organisation', { type: typeWord })}
       onRefresh={refresh}
       refreshing={refreshing}>
       {error ? <ErrorBanner message={error} /> : null}
@@ -62,13 +65,20 @@ export default function AccountsScreen() {
           />
         ))}
       </View>
-      <Button title="Add Organisation" icon="add" variant="secondary" onPress={addOrganisation} />
+      <Button title={t('settings.add_organisation')} icon="add" variant="secondary" onPress={addOrganisation} />
     </Screen>
   );
 }
 
+/** The business type inside a sentence: lower case in English ("your gym"), as sent in the other languages. */
+function useTypeWord(typeName: string) {
+  return useLanguage().language === 'en' ? typeName.toLowerCase() : typeName;
+}
+
 function GetStartedCard({ typeName, onAdd }: { typeName: string; onAdd: () => void }) {
   const theme = useTheme();
+  const t = useT();
+  const typeWord = useTypeWord(typeName);
 
   return (
     <View style={[styles.hero, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -77,9 +87,9 @@ function GetStartedCard({ typeName, onAdd }: { typeName: string; onAdd: () => vo
           <BrandMark color={theme.primary} size={32} />
         </View>
         <View style={styles.heroText}>
-          <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>Manage Your {typeName}</Text>
+          <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>{t('settings.manage_your_type', { type: typeName })}</Text>
           <Text style={[styles.heroSubtitle, { color: theme.onPrimary }]}>
-            Add your organisation to start managing your {typeName.toLowerCase()}.
+            {t('settings.add_to_start', { type: typeWord })}
           </Text>
         </View>
       </View>
@@ -88,15 +98,16 @@ function GetStartedCard({ typeName, onAdd }: { typeName: string; onAdd: () => vo
           <View style={styles.featureRow}>
             <IconBadge name="store" />
             <View style={styles.heroText}>
-              <Text style={[styles.featureTitle, { color: theme.text }]}>Add Your Organisation</Text>
+              <Text style={[styles.featureTitle, { color: theme.text }]}>{t('settings.add_your_organisation')}</Text>
               <Text style={[styles.featureText, { color: theme.textSecondary }]}>
-                Create your {typeName.toLowerCase()} organisation to manage{' '}
-                {typeName.startsWith('PG') ? 'rooms, tenants and rent' : 'members, plans and memberships'} in one place.
+                {typeName.startsWith('PG')
+                  ? t('settings.create_to_manage_pg', { type: typeWord })
+                  : t('settings.create_to_manage_gym', { type: typeWord })}
               </Text>
             </View>
           </View>
         </Card>
-        <Button title="Add Organisation" icon="add" onPress={onAdd} />
+        <Button title={t('settings.add_organisation')} icon="add" onPress={onAdd} />
       </View>
     </View>
   );
